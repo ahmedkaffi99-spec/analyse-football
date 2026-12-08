@@ -21,8 +21,8 @@ def test_defauts_donnent_trois_profils_de_risque_sans_cote_imposee():
     assert all(p["nb_jambes"] == 12 and p["jambes_max_par_match"] == 1 and p["match_repete_autorise"] is True for p in liste)
     assert [p["nb_jambes_min"] for p in liste] == [6, 7, 8]      # 14/11/2026 : plus de matchs plutôt que des cotes hautes (minimum par profil)
     assert s["moteur"] == "agent" and s["cote_min_jambe"] == "0" and s["cote_max_jambe"] == "0" and s["ignorer_diversite"] == "true"
-    # 14/12/2026 : seul modèle = DeepSeek via l'API officielle de la plateforme (aucune API OpenRouter), sans vote
-    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek", "pilote": "", "reutiliser": ""}]
+    # 07/11/2026 : modèle par défaut = DeepSeek via OpenRouter, un seul modèle sans vote (l'API officielle DeepSeek reste choisissable)
+    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek-openrouter", "pilote": "deepseek/deepseek-v4.1-flash", "reutiliser": ""}]
     assert s["vote"] == "aucun" and s["ttl"] == "43200" and s["telegram"] == ""
     assert all(p["max_coupons_par_match"] == 2 for p in liste)   # un même match dans 2 coupons au plus
 
@@ -48,22 +48,23 @@ def test_anciens_champs_de_cote_et_de_nombre_de_coupons_sont_ignores():
 
 
 def test_modeles_et_vote():
-    """14/12/2026 : plus d'OpenRouter pour le texte : DeepSeek plateforme est le seul modèle, jamais de vote."""
-    s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "TELEGRAM_IN": "true"})
-    assert json.loads(s["matrice"])[0]["pilote"] == "" and s["vote"] == "aucun"
-    assert pf.construire({"EVENEMENT": "workflow_dispatch", "VOTE_VAR": "openai/gpt-6.1-sol"})["vote"] == "aucun"
-    for retire in ("claude-sonnet-5.5", "gemini-4-argon", "gpt-6.1-sol", "deepseek-openrouter"):
+    s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "gpt-6.1-sol", "TELEGRAM_IN": "true"})
+    assert json.loads(s["matrice"])[0]["pilote"] == "openai/gpt-6.1-sol" and s["vote"] == "aucun"
+    # 14/11/2026 : Gemini et Claude retirés du formulaire (modèle ou second modèle) ; DeepSeek et GPT-6.1 Sol restent.
+    for retire in ("claude-sonnet-5.5", "gemini-4-argon"):
         for champ in ("MODELE", "MODELE_2"):
             with pytest.raises(ValueError):
                 pf.construire({"EVENEMENT": "workflow_dispatch", champ: retire})
+    deux = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "gpt-6.1-sol", "MODELE_2": "deepseek"})
+    assert [m["etiquette"] for m in json.loads(deux["matrice"])] == ["gpt-6.1-sol", "deepseek"]
 
 
 def test_les_trois_moteurs_recoivent_les_memes_trois_profils_sans_pilote_ni_vote_pour_les_autres():
     """Comparaison équitable (07/11/2026) : agent, central et déterministe reçoivent EXACTEMENT les mêmes trois profils ; seul l'agent a un pilote IA et un vote."""
-    profils = {m: pf.construire({"EVENEMENT": "workflow_dispatch", "MOTEUR": m, "MODELE": "deepseek"})["profils"] for m in ("agent", "central", "deterministe")}
+    profils = {m: pf.construire({"EVENEMENT": "workflow_dispatch", "MOTEUR": m, "MODELE": "gpt-6.1-sol"})["profils"] for m in ("agent", "central", "deterministe")}
     assert profils["agent"] == profils["central"] == profils["deterministe"] and len(json.loads(profils["agent"])) == 3
     for m in ("central", "deterministe"):
-        s = pf.construire({"EVENEMENT": "workflow_dispatch", "MOTEUR": m, "MODELE": "deepseek"})
+        s = pf.construire({"EVENEMENT": "workflow_dispatch", "MOTEUR": m, "MODELE": "gpt-6.1-sol"})
         assert s["moteur"] == m and s["vote"] == "aucun" and json.loads(s["matrice"]) == [{"etiquette": m, "pilote": "", "reutiliser": ""}]
 
 
@@ -80,24 +81,30 @@ def test_le_modele_duel_n_existe_plus():
         pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "duel"})
 
 
-def test_deepseek_plateforme_est_le_pilote_sans_vote():
+def test_deepseek_via_openrouter_est_un_modele_independant_sans_vote():
+    """07/11/2026 : « lance DeepSeek sur l'API OpenRouter » — le pilote est DeepSeek via OpenRouter (modèle imposé, aucun repli), sans vote ni mélange avec d'autres modèles."""
+    s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek-openrouter", "TELEGRAM_IN": "true"})
+    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek-openrouter", "pilote": "deepseek/deepseek-v4.1-flash", "reutiliser": ""}] and s["vote"] == "aucun"
     officiel = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek"})
-    assert json.loads(officiel["matrice"])[0]["pilote"] == "" and officiel["vote"] == "aucun"
+    assert json.loads(officiel["matrice"])[0]["pilote"] == "" and officiel["vote"] == pf.VOTE_DEFAUT          # l'API officielle garde son comportement
 
 
-def test_le_formulaire_ne_propose_que_deepseek():
+def test_le_formulaire_propose_deepseek_openrouter():
     import yaml
     from pathlib import Path
     wf = yaml.safe_load((Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pipeline-quotidien.yml").read_text(encoding="utf-8"))
     assert set(wf[True]["workflow_dispatch"]["inputs"]["modele"]["options"]) == set(pf.MODELES)
 
 
-def test_second_modele_identique_ou_inconnu_refuse():
-    import pytest
-    for m2 in ("deepseek", "gpt-6.1-sol"):
-        with pytest.raises(ValueError):
-            pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "MODELE_2": m2})
+def test_deux_modeles_dans_le_meme_lancement_le_second_relit_la_collecte():
+    """Comparaison de deux modèles (07/11/2026) : l'un après l'autre (max-parallel 1), même collecte, aucun vote."""
+    s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek-openrouter", "MODELE_2": "gpt-6.1-sol"})
+    m = json.loads(s["matrice"])
+    assert [(x["etiquette"], x["reutiliser"]) for x in m] == [("deepseek-openrouter", ""), ("gpt-6.1-sol", "1")] and s["vote"] == "aucun"
     assert json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE_2": "aucun"})["matrice"])[0]["reutiliser"] == ""
+    import pytest
+    with pytest.raises(ValueError):
+        pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "gpt-6.1-sol", "MODELE_2": "gpt-6.1-sol"})
 
 
 def test_jambes_et_bandes_parametrables_avec_defaut_en_cas_de_valeur_invalide():
