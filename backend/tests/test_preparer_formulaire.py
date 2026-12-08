@@ -21,8 +21,8 @@ def test_defauts_donnent_trois_profils_de_risque_sans_cote_imposee():
     assert all(p["nb_jambes"] == 12 and p["jambes_max_par_match"] == 1 and p["match_repete_autorise"] is True for p in liste)
     assert [p["nb_jambes_min"] for p in liste] == [6, 7, 8]      # 14/11/2026 : plus de matchs plutôt que des cotes hautes (minimum par profil)
     assert s["moteur"] == "agent" and s["cote_min_jambe"] == "0" and s["cote_max_jambe"] == "0" and s["ignorer_diversite"] == "true"
-    # 07/11/2026 : modèle par défaut = DeepSeek via OpenRouter, un seul modèle sans vote (l'API officielle DeepSeek reste choisissable)
-    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek-openrouter", "pilote": "deepseek/deepseek-v4.1-flash", "reutiliser": ""}]
+    # 14/12/2026 : modèle par défaut = DeepSeek via l'API officielle de la plateforme, sans OpenRouter ni vote
+    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek", "pilote": "", "reutiliser": ""}]
     assert s["vote"] == "aucun" and s["ttl"] == "43200" and s["telegram"] == ""
     assert all(p["max_coupons_par_match"] == 2 for p in liste)   # un même match dans 2 coupons au plus
 
@@ -86,7 +86,7 @@ def test_deepseek_via_openrouter_est_un_modele_independant_sans_vote():
     s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek-openrouter", "TELEGRAM_IN": "true"})
     assert json.loads(s["matrice"]) == [{"etiquette": "deepseek-openrouter", "pilote": "deepseek/deepseek-v4.1-flash", "reutiliser": ""}] and s["vote"] == "aucun"
     officiel = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek"})
-    assert json.loads(officiel["matrice"])[0]["pilote"] == "" and officiel["vote"] == pf.VOTE_DEFAUT          # l'API officielle garde son comportement
+    assert json.loads(officiel["matrice"])[0]["pilote"] == "" and officiel["vote"] == "aucun"          # 14/12/2026 : vote désactivé par défaut (il passe par OpenRouter)
 
 
 def test_le_formulaire_propose_deepseek_openrouter():
@@ -127,8 +127,9 @@ def test_toutes_familles_obligatoires_sur_demande():
         assert not any(p.get("familles_obligatoires") for p in non)
 
 
-def test_vote_desactivable_par_le_formulaire():
-    """14/12/2026 : champ « vote » = aucun -> DeepSeek seul, aucun appel OpenRouter ; sinon le vote reste actif par défaut."""
+def test_vote_desactive_par_defaut_et_activable_par_le_formulaire():
+    """14/12/2026 : le vote final appelle GPT via OpenRouter : désactivé par défaut, actif seulement si le formulaire dit « oui »."""
+    assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "VOTE_VAR": "openai/gpt-6.1-sol"})["vote"] == "aucun"
     assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "VOTE_IN": "aucun", "VOTE_VAR": "openai/gpt-6.1-sol"})["vote"] == "aucun"
     assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "VOTE_IN": "oui"})["vote"] == pf.VOTE_DEFAUT
-    assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek"})["vote"] == pf.VOTE_DEFAUT
+    assert pf.construire({"EVENEMENT": "schedule"})["vote"] == "aucun"      # passages planifiés : DeepSeek plateforme seul
