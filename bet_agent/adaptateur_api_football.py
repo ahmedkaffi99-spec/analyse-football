@@ -88,6 +88,9 @@ CATEGORIES_ODDSPAPI = {
     "Corners - Over Under Team 1": "CORNERS_EQUIPE_DOM",
     "Corners - Over Under Team 2": "CORNERS_EQUIPE_EXT",
     "Shots On Target - Over Under Full Time": "TIRS_CADRES_TOTAL",
+    # Ajoutés le 14/12/2026 (diagnostic bets-bruts du 14/12 : 1xBet sert ces marchés sur les matchs de Ligue des champions mais ils étaient ignorés par le mapping).
+    "Odd Even Full Time": "PAIR_IMPAIR",
+    "Corners - Handicap": "CORNERS_HANDICAP",
 }
 
 # nom de pari API-Football EXACT (voir le test réel du 09/10/2026) -> catégorie canonique.
@@ -119,10 +122,15 @@ MAPPING_API_FOOTBALL = {
     "Home Corners Over/Under": "CORNERS_EQUIPE_DOM",
     "Away Corners Over/Under": "CORNERS_EQUIPE_EXT",
     "Total ShotOnGoal": "TIRS_CADRES_TOTAL",
+    # 14/12/2026 : libellés réellement servis par 1xBet sur les matchs de Ligue des champions (diagnostic bets-bruts-api-football). « Yellow Over/Under » (ci-dessus) n'y est PAS servi,
+    # « Cards Over/Under » l'est : ligne « Over x / Under x » assimilée au total de cartons (écart possible avec les seuls jaunes si 1xBet compte les rouges, à vérifier au règlement).
+    "Cards Over/Under": "CARTONS_TOTAL",
+    "Odd/Even": "PAIR_IMPAIR",
+    "Corners Asian Handicap": "CORNERS_HANDICAP",
 }
 
 # Catégories à sélections « Home x / Away y » (handicap miroité, ramené à une ligne référencée au domicile)
-CATEGORIES_HANDICAP = ("HANDICAP_ASIATIQUE", "FAUTES_HANDICAP", "HORS_JEUX_HANDICAP")
+CATEGORIES_HANDICAP = ("HANDICAP_ASIATIQUE", "FAUTES_HANDICAP", "HORS_JEUX_HANDICAP", "CORNERS_HANDICAP")
 # Catégories à sélections « Over x / Under x »
 CATEGORIES_OVER_UNDER = ("BUTS_TOTAL", "BUTS_EQUIPE_DOM", "BUTS_EQUIPE_EXT", "CORNERS_TOTAL", "CARTONS_TOTAL",
                          "TIRS_TOTAL", "TIRS_CADRES_TOTAL", "CORNERS_EQUIPE_DOM", "CORNERS_EQUIPE_EXT",
@@ -159,6 +167,8 @@ def _normaliser_selection_api_football(categorie, valeur_brute):
         return m.group(1), float(m.group(2))
     if categorie == "BTTS":
         return ({"Yes": "Yes", "No": "No"}).get(valeur_brute), None
+    if categorie == "PAIR_IMPAIR":
+        return ({"Odd": "Odd", "Even": "Even"}).get(valeur_brute), None
     return None, None
 
 
@@ -169,7 +179,7 @@ def _normaliser_selection_api_football(categorie, valeur_brute):
 _NOMS_ODDSPAPI_PAR_CATEGORIE = {cat: nom for nom, cat in CATEGORIES_ODDSPAPI.items()
                                 if cat != "HANDICAP_EUROPEEN"}
 
-CATEGORIES_SANS_LIGNE = {"1X2", "DOUBLE_CHANCE", "BTTS"}
+CATEGORIES_SANS_LIGNE = {"1X2", "DOUBLE_CHANCE", "BTTS", "PAIR_IMPAIR"}
 
 
 @dataclass

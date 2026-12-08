@@ -62,11 +62,14 @@ BETS_COMPLETS = [
                                                               {"value": "Under 3.5", "odd": "1.95"}]},
     {"id": 13, "name": "Total ShotOnGoal", "values": [{"value": "Over 8.5", "odd": "1.85"},
                                                        {"value": "Under 8.5", "odd": "1.90"}]},
+    # Marchés ajoutés le 14/12/2026 (libellés vus sur 1xBet en Ligue des champions) : pair/impair, handicap de corners. « Cards Over/Under » aboutit à CARTONS_TOTAL, déjà couvert par « Yellow Over/Under ».
+    {"id": 21, "name": "Odd/Even", "values": [{"value": "Odd", "odd": "1.90"}, {"value": "Even", "odd": "1.85"}]},
+    {"id": 50, "name": "Corners Asian Handicap", "values": [{"value": "Home -1.5", "odd": "2.00"}, {"value": "Away -1.5", "odd": "1.75"}]},
 ]
 # NB (corrigé le 22/10/2026) : API-Football étiquette les DEUX côtés d'une ligne avec la MÊME valeur,
 # référencée au domicile ("Home -1.25" / "Away -1.25" = issues complémentaires du handicap -1.25).
 # L'ancienne hypothèse « ligne miroitée » ("Away +1.25") rangeait le côté extérieur sur la mauvaise ligne.
-N_MARCHES_ATTENDUS = 21  # 21 catégories (10 d'origine + 11 ajoutées le 22/10), handicaps fusionnés (1 marché, 2 sélections)
+N_MARCHES_ATTENDUS = 23  # 23 catégories (10 d'origine + 11 ajoutées le 22/10 + 2 le 14/12), handicaps fusionnés (1 marché, 2 sélections)
 
 
 class TestExtractionEtTraduction:
@@ -85,7 +88,8 @@ class TestExtractionEtTraduction:
                         "Fouls - Over Under Full Time", "Fouls - Over Under Team 1", "Fouls - Over Under Team 2",
                         "Fouls - Handicap", "Offsides - Over Under Full Time", "Offsides - Over Under Team 1",
                         "Offsides - Over Under Team 2", "Offsides - Handicap", "Corners - Over Under Team 1",
-                        "Corners - Over Under Team 2", "Shots On Target - Over Under Full Time"}
+                        "Corners - Over Under Team 2", "Shots On Target - Over Under Full Time",
+                        "Odd Even Full Time", "Corners - Handicap"}
 
     def test_asian_handicap_fusionne_les_deux_cotes_dune_ligne_en_un_marche(self):
         cotations, _, _ = extraire_cotations_brutes(_reponse_api_football(BETS_COMPLETS))
@@ -415,7 +419,7 @@ class TestMappingExplicite:
                     "BUTS_EQUIPE_DOM", "BUTS_EQUIPE_EXT", "BTTS", "CORNERS_TOTAL",
                     "CARTONS_TOTAL", "TIRS_TOTAL", "FAUTES_TOTAL", "FAUTES_EQUIPE_DOM", "FAUTES_EQUIPE_EXT",
                     "FAUTES_HANDICAP", "HORS_JEUX_TOTAL", "HORS_JEUX_EQUIPE_DOM", "HORS_JEUX_EQUIPE_EXT",
-                    "HORS_JEUX_HANDICAP", "CORNERS_EQUIPE_DOM", "CORNERS_EQUIPE_EXT", "TIRS_CADRES_TOTAL"}
+                    "HORS_JEUX_HANDICAP", "CORNERS_EQUIPE_DOM", "CORNERS_EQUIPE_EXT", "TIRS_CADRES_TOTAL", "PAIR_IMPAIR", "CORNERS_HANDICAP"}
         assert set(MAPPING_API_FOOTBALL.values()) == attendues
 
     def test_handicap_europeen_present_cote_oddspapi_seulement(self):
@@ -475,9 +479,8 @@ class TestFautesHorsJeuxEtEquipes:
         import collecte_donnees as cd
         # handicap = buts seulement (22/10/2026) : les handicaps de fautes/hors-jeux sont mappés par l'adaptateur
         # mais volontairement NON collectés
-        non_collectes = {"Fouls - Handicap", "Offsides - Handicap"}
-        assert set(self._marches()) - non_collectes <= cd.MARCHES_API_FOOTBALL_VALIDES
-        assert not non_collectes & cd.MARCHES_API_FOOTBALL_VALIDES
+        # 14/12/2026 : « tous les marchés » : les handicaps de fautes/hors-jeux sont désormais collectés aussi
+        assert set(self._marches()) <= cd.MARCHES_API_FOOTBALL_VALIDES
 
 
 class TestHandicapDeuxCotesComplementaires:
