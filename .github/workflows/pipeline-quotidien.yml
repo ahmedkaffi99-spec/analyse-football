@@ -50,21 +50,16 @@ on:
         type: string
         default: ""
       modele:
-        description: "10. Modèle qui pilote le run : deepseek-openrouter (DeepSeek via l'API OpenRouter, par défaut, un seul modèle sans vote) · deepseek (API officielle DeepSeek) · gpt-6.1-sol. Aucun repli : un modèle qui échoue fait échouer le run"
+        description: "10. Modèle qui pilote le run : deepseek (API officielle de la plateforme DeepSeek, sans OpenRouter). Aucun repli : un modèle qui échoue fait échouer le run"
         type: choice
         options:
-          - "deepseek-openrouter"
           - "deepseek"
-          - "gpt-6.1-sol"
-        default: "deepseek-openrouter"
+        default: "deepseek"
       modele_2:
-        description: "11. Second modèle à comparer (optionnel) : il tourne APRÈS le premier, sur la MÊME collecte (mêmes données, un seul appel aux API sportives), sans vote. aucun = un seul modèle"
+        description: "11. Second modèle (optionnel) : un seul modèle existe (deepseek), donc laisser « aucun »"
         type: choice
         options:
           - "aucun"
-          - "deepseek"
-          - "deepseek-openrouter"
-          - "gpt-6.1-sol"
         default: "aucun"
       un_pari_par_match:
         description: "12. Un seul pari par match dans un coupon : actif (1 par match) ou desactive (jusqu'à 3 paris d'events différents par match)"
@@ -195,10 +190,8 @@ jobs:
       SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       DEEPSEEK_MODELES: ${{ vars.DEEPSEEK_MODELES }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       # AUCUN plafond ni alerte de budget IA (07/11/2026, demande du propriétaire) : les coûts sont seulement mesurés dans le détail des runs.
       MODELES_VOTE: ${{ needs.preparer.outputs.vote }}
-      OPENROUTER_MODELES: ${{ vars.OPENROUTER_MODELES }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       GROQ_MODELES: ${{ vars.GROQ_MODELES }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
