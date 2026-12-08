@@ -131,3 +131,17 @@ def test_valider_agent_refuse_trop_de_handicaps():
     six = {"coupons": [{"profil": "p1", "strategie": "s", "jambes": [{"id": f"P{i}"} for i in range(1, 7)]}]}
     _, problemes, _ = st.valider(six, catalogue, [PROFIL])
     assert any("famille « handicap »" in p for p in problemes), problemes
+
+
+def test_plafond_par_match_du_catalogue_garde_toutes_les_familles(monkeypatch):
+    """14/12/2026 : au-delà du plafond de paris par match, chaque famille garde ses meilleurs paris au lieu d'être évincée par les plus probables."""
+    monkeypatch.setattr(st, "CATALOGUE_MAX_PAR_MATCH", 6)
+    cands = [_sel("A vs B", "Handicap", "1", 1.3, handicap=-i - 0.5) for i in range(10)]
+    for c in cands:
+        c["pick"]["proba_modele_pct"] = 90.0
+    autres = [_sel("A vs B", cat, sel, 1.5) for cat, sel in (("BTTS", "Yes"), ("Total Corners", "Over"), ("Total Cartons", "Over"), ("Double Chance", "1X"))]
+    for c in autres:
+        c["pick"]["proba_modele_pct"] = 55.0
+    catalogue, _ = st.construire_catalogue({"A vs B": cands + autres}, seuil_proba=0)
+    cats = {c["pick"]["categorie"] for c in catalogue.values()}
+    assert len(catalogue) == 6 and {"BTTS", "Total Corners", "Total Cartons", "Double Chance"} <= cats, cats

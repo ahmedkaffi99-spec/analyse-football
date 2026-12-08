@@ -134,6 +134,24 @@ def seuil_catalogue(profils):
     return min([p.get("proba_min_pct", SEUIL_PROBA_CATALOGUE) for p in profils] or [SEUIL_PROBA_CATALOGUE])
 
 
+def _plafonner_par_famille(tries, maximum):
+    """Plafond de paris par match SANS sacrifier de famille de marché (14/12/2026 : « tous les marchés utilisés, aucune diversité perdue »). `tries` : candidats du match,
+    du plus au moins probable. Au-delà du maximum, on prend à tour de rôle le meilleur pari restant de CHAQUE famille (handicap, buts, corners, cartons, BTTS...), puis on
+    remet l'ensemble dans l'ordre de probabilité : un plafond purement trié par probabilité laissait les familles très probables évincer toutes les autres."""
+    if len(tries) <= maximum:
+        return tries
+    files = {}
+    for c in tries:
+        files.setdefault(agents_familles.famille_de(c["pick"].get("categorie"))[0], []).append(c)
+    pris = []
+    while len(pris) < maximum:
+        for f in files.values():
+            if f and len(pris) < maximum:
+                pris.append(f.pop(0))
+    ordre = {id(c): i for i, c in enumerate(tries)}
+    return sorted(pris, key=lambda c: ordre[id(c)])
+
+
 def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozenset(), avis=None, paris_exclus=frozenset()):
     """Renvoie ({id: sélection}, texte du catalogue groupé par match) — FILTRÉ et TRIÉ par
     Python (demande explicite du 01/10/2026 : "réduire les tâches de l'IA, augmenter Python") :
@@ -149,12 +167,12 @@ def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozen
     catalogue, lignes, numero = {}, [], 0
     exclues = categories_exclues()
     for match, candidats in pool.items():
-        retenus = sorted(
+        retenus = _plafonner_par_famille(sorted(
             (c for c in candidats if c["pick"].get("proba_modele_pct") is not None
              and c["pick"]["proba_modele_pct"] >= seuil_proba
              and cote_jambe_admissible(c["pick"].get("cote"))
              and c["pick"].get("categorie") not in exclues),
-            key=lambda c: c["pick"]["proba_modele_pct"], reverse=True)[:CATALOGUE_MAX_PAR_MATCH]
+            key=lambda c: c["pick"]["proba_modele_pct"], reverse=True), CATALOGUE_MAX_PAR_MATCH)
         if not retenus:
             continue
         entete_ajoute = False

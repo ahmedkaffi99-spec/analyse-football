@@ -487,9 +487,7 @@ def cote_hors_fourchette(cote):
 # résultat ») : le handicap ne reste que sur les BUTS ("Handicap", "Handicap Asiatique"). Backtest 7 000
 # matchs : handicap de buts calibré à ±3 pts, alors que les handicaps de corners/cartons/tirs/fautes/
 # hors-jeux dépendent d'un avantage du terrain par statistique (cartons +0.5 : annoncé 73 %, réel 63 %).
-CATEGORIES_HANDICAP_COMPTAGE_EXCLUES = (
-    "Handicap Corners", "Handicap Cartons", "Handicap Fautes", "Handicap Hors-jeux", "Handicap Tirs",
-    "Handicap Tirs Cadrés")
+# 14/12/2026 : la constante CATEGORIES_HANDICAP_COMPTAGE_EXCLUES (inutilisée depuis le 06/11/2026) est supprimée : aucun marché n'est exclu par défaut.
 # 06/11/2026 (demande explicite) : plus aucune catégorie exclue par défaut. MARCHES_EXCLUS="Cat1,Cat2" reste possible pour en exclure.
 # Lignes de quart de l'Asian Handicap (.25/.75) : modélisées depuis le 08/11/2026 (demande explicite : AH entier, demi et quart, avec demi-gains et demi-pertes). HANDICAP_ASIATIQUE_QUARTS=0 rétablit l'ancien comportement.
 HANDICAP_ASIATIQUE_QUARTS = os.getenv("HANDICAP_ASIATIQUE_QUARTS", "1").strip().lower() not in ("0", "non", "false", "no")
@@ -956,8 +954,8 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
         # dans la majorité des cas) — si `mu_equipes` est None (stats détaillées manquantes
         # pour ce match précis), le `continue` plus bas ignore ce marché pour CE match
         # seulement, il n'est jamais "non modélisé" de façon permanente. "Handicap Corners"/
-        # "Handicap Cartons" restent dans CATEGORIES_EXCLUES pour une raison de calibration
-        # réelle mesurée (échantillon trop petit/signal défavorable), pas par absence de calcul.
+        # "Handicap Cartons" ne sont plus exclus (06/11/2026) : seule la variable MARCHES_EXCLUS
+        # peut encore en écarter, jamais le code.
         elif "handicap" in nom and ("corner" in nom or "card" in nom or "booking" in nom
                                      or "foul" in nom or "shot" in nom or "offside" in nom):
             if "corner" in nom:
