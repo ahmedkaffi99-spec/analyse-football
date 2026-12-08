@@ -39,7 +39,7 @@ def construire(env):
         matrice = [{"etiquette": modele, "pilote": MODELES[modele], "reutiliser": ""}]
         if modele_2:   # comparaison de deux modèles dans le même lancement (07/11/2026) : l'un après l'autre, le second relit la collecte du premier (mêmes données, un seul appel API)
             matrice.append({"etiquette": modele_2, "pilote": MODELES[modele_2], "reutiliser": "1"})
-        if modele == "deepseek" and not modele_2:     # vote final : seul le pilote DeepSeek est comparé aux autres modèles
+        if modele == "deepseek" and not modele_2 and _choix(env.get("VOTE_IN"), "oui") != "aucun":     # vote final : seul le pilote DeepSeek est comparé aux autres modèles ; champ « vote » = aucun : pas d'appel OpenRouter
             vote = (env.get("VOTE_VAR") or "").strip() or VOTE_DEFAUT
     sortie = {"matrice": json.dumps(matrice, ensure_ascii=False, separators=(",", ":")), "moteur": moteur,
               "telegram": "true" if telegram else "", "vote": vote, "date_debut": "", "date_fin": "", "ttl": ""}
@@ -56,7 +56,8 @@ def construire(env):
     jambes = analyser_intervalle(env.get("JAMBES"), entier=True)
     bandes_saisies = [analyser_intervalle(x) for x in str(env.get("BANDES") or "").replace(",", " ").split("/")]
     bandes = dict(zip(NIVEAUX_TECH, bandes_saisies)) if len(bandes_saisies) == 3 and all(bandes_saisies) else None
-    liste = profils(un_pari_par_match=_choix(env.get("UN_PARI_PAR_MATCH"), "actif") != "desactive", jambes=jambes, bandes=bandes)
+    liste = profils(un_pari_par_match=_choix(env.get("UN_PARI_PAR_MATCH"), "actif") != "desactive", jambes=jambes, bandes=bandes,
+                   familles_obligatoires=_choix(env.get("TOUTES_FAMILLES"), "non") == "oui")
     sortie["profils"] = json.dumps(liste, ensure_ascii=False, separators=(",", ":"))
     return sortie
 

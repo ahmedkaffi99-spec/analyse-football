@@ -155,6 +155,8 @@ MARCHES_API_FOOTBALL_VALIDES = {
     "Offsides - Over Under Full Time", "Offsides - Over Under Team 1", "Offsides - Over Under Team 2",
     "Corners - Over Under Team 1", "Corners - Over Under Team 2",
     "Shots On Target - Over Under Full Time",
+    # 14/12/2026 (« tous les marchés, aucune diversité perdue ») : pair/impair, handicaps de corners, de fautes et de hors-jeux (ces deux derniers étaient exclus depuis le 22/10/2026).
+    "Odd Even Full Time", "Corners - Handicap", "Fouls - Handicap", "Offsides - Handicap",
 }
 
 _appels_odds_api_football_consommes = 0  # compteur réel, jamais estimé — voir rapport de run
@@ -497,6 +499,9 @@ TRADUCTION_PAYS_FR_EN = {
 ALIAS_PAYS = {
     "turkiye": "turkey", "türkiye": "turkey",
     "czech republic": "czechia", "republique tcheque": "czechia", "tchequie": "czechia",
+    # Abréviations de clubs courantes dans les listes de matchs saisies à la main (14/12/2026 : « Aston Villa - PSG » n'était apparié qu'à 43 % avec « Paris Saint Germain »).
+    "psg": "paris saint germain", "paris sg": "paris saint germain", "paris saint-germain": "paris saint germain", "man city": "manchester city",
+    "man united": "manchester united", "man utd": "manchester united",
 }
 
 

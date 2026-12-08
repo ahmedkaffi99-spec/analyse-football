@@ -70,7 +70,7 @@ def analyser_intervalle(texte, entier=False):
     return (int(bas), int(haut)) if entier else (bas, haut)
 
 
-def profils(un_pari_par_match=True, contraintes=True, jambes=None, bandes=None, max_coupons_par_match=None):
+def profils(un_pari_par_match=True, contraintes=True, jambes=None, bandes=None, max_coupons_par_match=None, familles_obligatoires=False):
     """jambes : (min, max) de jambes par coupon pour les trois profils (défaut : minimum par profil JAMBES_MIN_PAR_NIVEAU, maximum 12). bandes : {niveau: (min, max)} de cote totale (défaut : variables BANDE_COTE_* puis 5-10 / 11-15 / 16-25).
     max_coupons_par_match : nombre maximal de coupons du run où un même match peut figurer (défaut 2, variable MAX_COUPONS_PAR_MATCH ; 0 = pas de plafond)."""
     jambes_max = jambes[1] if jambes else NB_JAMBES_MAX_COUPON
@@ -89,5 +89,7 @@ def profils(un_pari_par_match=True, contraintes=True, jambes=None, bandes=None, 
             "jambes_max_par_match": 1 if un_pari_par_match else 3,
             # Demande du 07/11/2026 : un même match peut figurer dans PLUSIEURS coupons du run à condition que les paris soient DIFFÉRENTS (le pari exact reste
             # interdit dans deux coupons) ; dans un coupon, un seul pari par match. Sans cela, 3 coupons de 5 à 12 jambes épuisent les 19 matchs et le 3e s'abstient.
-            "match_repete_autorise": bool(contraintes), "un_seul_pari_par_event": True})
+            "match_repete_autorise": bool(contraintes), "un_seul_pari_par_event": True,
+            # 14/12/2026 : « couvre toutes les familles de marché » (formulaire : toutes_familles = oui) ; la validation de l'agent exige alors toutes les familles du catalogue, ou le maximum faisable.
+            **({"familles_obligatoires": True} if familles_obligatoires else {})})
     return sortie

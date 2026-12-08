@@ -3135,7 +3135,8 @@ class TestHandicapSeulementTempsReglementaire(unittest.TestCase):
     def test_seul_asian_handicap_temps_plein_est_collecte(self):
         import collecte_donnees as cd
         handicaps = {m for m in cd.MARCHES_API_FOOTBALL_VALIDES if "handicap" in m.lower()}
-        self.assertEqual(handicaps, {"Asian Handicap"})
+        # 14/12/2026 : « tous les marchés » : handicaps de corners, fautes et hors-jeux collectés en plus (temps réglementaire seulement)
+        self.assertEqual(handicaps, {"Asian Handicap", "Corners - Handicap", "Fouls - Handicap", "Offsides - Handicap"})
 
 
 class TestTicketCourt(unittest.TestCase):
