@@ -145,3 +145,10 @@ def test_plafond_par_match_du_catalogue_garde_toutes_les_familles(monkeypatch):
     catalogue, _ = st.construire_catalogue({"A vs B": cands + autres}, seuil_proba=0)
     cats = {c["pick"]["categorie"] for c in catalogue.values()}
     assert len(catalogue) == 6 and {"BTTS", "Total Corners", "Total Cartons", "Double Chance"} <= cats, cats
+
+
+def test_psg_est_apparie_a_paris_saint_germain():
+    """14/12/2026 : « Aston Villa - PSG » (liste manuelle) n'était apparié qu'à 43 % avec « Paris Saint Germain » : le match était absent de tous les coupons."""
+    import collecte_donnees as cd
+    assert cd.score_paire_equipes("Aston Villa", "PSG", "Aston Villa", "Paris Saint Germain") >= 90
+    assert cd.score_paire_equipes("Man City", "Barcelona", "Manchester City", "Barcelona") >= 90

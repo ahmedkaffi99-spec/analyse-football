@@ -497,6 +497,9 @@ TRADUCTION_PAYS_FR_EN = {
 ALIAS_PAYS = {
     "turkiye": "turkey", "türkiye": "turkey",
     "czech republic": "czechia", "republique tcheque": "czechia", "tchequie": "czechia",
+    # Abréviations de clubs courantes dans les listes de matchs saisies à la main (14/12/2026 : « Aston Villa - PSG » n'était apparié qu'à 43 % avec « Paris Saint Germain »).
+    "psg": "paris saint germain", "paris sg": "paris saint germain", "paris saint-germain": "paris saint germain", "man city": "manchester city",
+    "man united": "manchester united", "man utd": "manchester united",
 }
 
 
