@@ -11,8 +11,8 @@ from profils_smart import COULEURS, NIVEAUX, analyser_intervalle, profils  # noq
 
 # 14/11/2026 : Gemini et Claude retirés du formulaire (choix de l'utilisateur après la comparaison du 13/11) ; restent DeepSeek (OpenRouter ou API officielle) et GPT-6.1 Sol.
 MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash", "gpt-6.1-sol": "openai/gpt-6.1-sol"}
-# Modèle par défaut (formulaire et passages planifiés) : DeepSeek via OpenRouter, un seul modèle sans vote (07/11/2026). L'API officielle DeepSeek reste choisissable (« deepseek »).
-MODELE_DEFAUT = "deepseek-openrouter"
+# Modèle par défaut (formulaire et passages planifiés) : DeepSeek via l'API officielle de la plateforme DeepSeek, SANS OpenRouter (demande du 14/12/2026). Les modèles OpenRouter restent choisissables à la main.
+MODELE_DEFAUT = "deepseek"
 NIVEAUX_TECH = ("prudent", "equilibre", "risque")
 VOTE_DEFAUT = "openai/gpt-6.1-sol"
 
@@ -39,7 +39,7 @@ def construire(env):
         matrice = [{"etiquette": modele, "pilote": MODELES[modele], "reutiliser": ""}]
         if modele_2:   # comparaison de deux modèles dans le même lancement (07/11/2026) : l'un après l'autre, le second relit la collecte du premier (mêmes données, un seul appel API)
             matrice.append({"etiquette": modele_2, "pilote": MODELES[modele_2], "reutiliser": "1"})
-        if modele == "deepseek" and not modele_2 and _choix(env.get("VOTE_IN"), "oui") != "aucun":     # vote final : seul le pilote DeepSeek est comparé aux autres modèles ; champ « vote » = aucun : pas d'appel OpenRouter
+        if modele == "deepseek" and not modele_2 and (env.get("VOTE_IN") or "").strip() == "oui":     # vote final : seul le pilote DeepSeek est comparé aux autres modèles ; vote désactivé par défaut (14/12/2026) : le vote appelle GPT via OpenRouter, il faut choisir « oui » pour l'activer
             vote = (env.get("VOTE_VAR") or "").strip() or VOTE_DEFAUT
     sortie = {"matrice": json.dumps(matrice, ensure_ascii=False, separators=(",", ":")), "moteur": moteur,
               "telegram": "true" if telegram else "", "vote": vote, "date_debut": "", "date_fin": "", "ttl": ""}
