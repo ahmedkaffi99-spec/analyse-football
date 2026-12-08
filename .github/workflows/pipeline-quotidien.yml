@@ -81,6 +81,13 @@ on:
         description: "14. Bandes de cote totale Prudent / Équilibré / Gainer (défaut 5-10 / 11-15 / 16-25). Valeur invalide = défaut"
         type: string
         default: "5-10 / 11-15 / 16-25"
+      toutes_familles:
+        description: "15. Couvrir toutes les familles de marchés du catalogue dans chaque coupon (ou le maximum faisable avec un pari par match) : non (défaut) ou oui"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+        default: "non"
 
 concurrency:
   # Exécution strictement séquentielle : éviter les deadlocks Supabase et la saturation API-Football.
@@ -125,6 +132,7 @@ jobs:
           MODELE_2: ${{ inputs.modele_2 }}
           JAMBES: ${{ inputs.jambes }}
           BANDES: ${{ inputs.bandes }}
+          TOUTES_FAMILLES: ${{ inputs.toutes_familles }}
           UN_PARI_PAR_MATCH: ${{ inputs.un_pari_par_match }}
           VOTE_VAR: ${{ vars.MODELES_VOTE }}
         run: python backend/app/preparer_formulaire.py

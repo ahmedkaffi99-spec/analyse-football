@@ -56,7 +56,8 @@ def construire(env):
     jambes = analyser_intervalle(env.get("JAMBES"), entier=True)
     bandes_saisies = [analyser_intervalle(x) for x in str(env.get("BANDES") or "").replace(",", " ").split("/")]
     bandes = dict(zip(NIVEAUX_TECH, bandes_saisies)) if len(bandes_saisies) == 3 and all(bandes_saisies) else None
-    liste = profils(un_pari_par_match=_choix(env.get("UN_PARI_PAR_MATCH"), "actif") != "desactive", jambes=jambes, bandes=bandes)
+    liste = profils(un_pari_par_match=_choix(env.get("UN_PARI_PAR_MATCH"), "actif") != "desactive", jambes=jambes, bandes=bandes,
+                   familles_obligatoires=_choix(env.get("TOUTES_FAMILLES"), "non") == "oui")
     sortie["profils"] = json.dumps(liste, ensure_ascii=False, separators=(",", ":"))
     return sortie
 

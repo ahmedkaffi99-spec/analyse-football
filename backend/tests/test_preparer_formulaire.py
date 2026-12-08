@@ -116,3 +116,12 @@ def test_jambes_et_bandes_parametrables_avec_defaut_en_cas_de_valeur_invalide():
     assert [(p["nb_jambes_min"], p["nb_jambes"]) for p in vide] == [(6, 12), (7, 12), (8, 12)]
     saisi = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", "JAMBES": "5-12"})["profils"])      # une saisie remplace les minimums des trois profils
     assert [(p["nb_jambes_min"], p["nb_jambes"]) for p in saisi] == [(5, 12)] * 3
+
+
+def test_toutes_familles_obligatoires_sur_demande():
+    """14/12/2026 : champ « toutes_familles » du formulaire -> profils avec familles_obligatoires ; absent par défaut."""
+    oui = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", "TOUTES_FAMILLES": "oui"})["profils"])
+    assert all(p.get("familles_obligatoires") is True for p in oui)
+    for valeur in ({}, {"TOUTES_FAMILLES": "non"}):
+        non = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", **valeur})["profils"])
+        assert not any(p.get("familles_obligatoires") for p in non)
