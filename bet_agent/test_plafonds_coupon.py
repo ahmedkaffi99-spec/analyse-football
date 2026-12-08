@@ -152,3 +152,9 @@ def test_psg_est_apparie_a_paris_saint_germain():
     import collecte_donnees as cd
     assert cd.score_paire_equipes("Aston Villa", "PSG", "Aston Villa", "Paris Saint Germain") >= 90
     assert cd.score_paire_equipes("Man City", "Barcelona", "Manchester City", "Barcelona") >= 90
+
+
+def test_athletic_bilbao_est_apparie_a_athletic_club():
+    """14/12/2026 : « Rayo Vallecano - Athletic Bilbao » (liste manuelle) n'était apparié qu'à 79 % avec « Athletic Club » : le match était absent de tous les coupons du run 376."""
+    import collecte_donnees as cd
+    assert cd.score_paire_equipes("Rayo Vallecano", "Athletic Bilbao", "Rayo Vallecano", "Athletic Club") >= 90

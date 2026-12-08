@@ -502,6 +502,8 @@ ALIAS_PAYS = {
     # Abréviations de clubs courantes dans les listes de matchs saisies à la main (14/12/2026 : « Aston Villa - PSG » n'était apparié qu'à 43 % avec « Paris Saint Germain »).
     "psg": "paris saint germain", "paris sg": "paris saint germain", "paris saint-germain": "paris saint germain", "man city": "manchester city",
     "man united": "manchester united", "man utd": "manchester united",
+    # 14/12/2026 : API-Football appelle ce club « Athletic Club » ; « Rayo Vallecano - Athletic Bilbao » n'était apparié qu'à 79 % (match absent des coupons du run 376).
+    "athletic bilbao": "athletic club", "ath bilbao": "athletic club", "athletic de bilbao": "athletic club",
 }
 
 
