@@ -564,6 +564,15 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
         if plafond_under and nb_under > plafond_under:
             erreurs.append(f"{nb_under} paris « moins de buts d'une équipe » : maximum {plafond_under} par coupon — remplace-en pour garder {plafond_under} au plus, "
                            "avec d'autres types de paris (handicap, double chance, total du match, buts de l'autre équipe...)")
+        # Mix de marchés (14/12/2026) : les agents choisissaient presque uniquement Handicap et Total buts ; plafond par famille (voir moteur/profils_risque.py).
+        # Règle levée quand le catalogue n'offre pas assez de matchs avec une autre famille (jamais de coupon impossible).
+        for fam, nombre, plafond_f in pr_communes.familles_en_exces(
+                [{"categorie": sel["pick"].get("categorie")} for sel in selections], profil):
+            matchs_autres = {c["match"] for c in catalogue.values() if pr_communes.famille(c["pick"].get("categorie")) != fam}
+            if len(matchs_autres) < len(selections) - plafond_f:
+                continue
+            erreurs.append(f"{nombre} paris de la famille « {fam} » sur {len(selections)} : maximum {plafond_f} par coupon — remplace-en par d'autres familles "
+                           "(double chance, corners, BTTS, buts d'une équipe, pair/impair, tirs...) du catalogue")
         if profil.get("un_seul_pari_par_event"):
             for (match, event), nombre in _paris_meme_event(selections).items():
                 erreurs.append(f"{nombre} paris du même event « {event} » sur {match} — 1xBet n'accepte qu'UN pari par "

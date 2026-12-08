@@ -100,8 +100,34 @@ def test_plafond_actif_par_defaut_et_desactivable(monkeypatch):
 def test_combo_admissible_pour_les_moteurs_respecte_le_plafond_under_equipe():
     def leg(i, cat, sel):
         return {"match": f"M{i}", "competition": f"L{i}", "categorie": cat, "selection": sel, "p": 0.8, "cote": 1.3}
-    autres = [leg(10, "Handicap Asiatique", "1"), leg(11, "Double Chance", "1X"), leg(12, "BTTS", "Yes"), leg(13, "Total", "Over")]
+    autres = [leg(10, "Handicap Asiatique", "1"), leg(11, "Double Chance", "1X"), leg(12, "BTTS", "Yes"), leg(13, "Total Corners", "Over")]
     quatre = [leg(i, "Total Équipe 1", "Under") for i in range(4)]
-    assert pr.combo_admissible(quatre + autres)                                          # 4 Under d'équipe sur 8 : admis
+    assert pr.combo_admissible(quatre + autres)                                        # 4 Under d'équipe sur 8 : admis
     assert not pr.combo_admissible(quatre + [leg(5, "Total Équipe 2", "Under")] + autres)   # le 5e est refusé
     assert pr.plafond_under_equipe({"max_under_equipe": 6}) == 6 and pr.plafond_under_equipe() == pr.MAX_JAMBES_UNDER_EQUIPE   # un profil peut fixer son plafond
+
+
+def test_plafond_par_famille_handicap_et_buts():
+    """14/12/2026 : Handicap ≤ 1/3 des jambes et Total buts (match + équipe) ≤ 1/2, le reste doit venir d'autres familles."""
+    def leg(i, cat, sel="1"):
+        return {"match": f"M{i}", "competition": f"L{i}", "categorie": cat, "selection": sel, "p": 0.8, "cote": 1.3}
+    autres = [leg(20, "Double Chance", "1X"), leg(21, "BTTS", "Yes"), leg(22, "Total Corners", "Over")]
+    # 8 jambes : handicap max floor(0.34×8)=2, buts max 4
+    ok = [leg(0, "Handicap"), leg(1, "Handicap Asiatique")] + [leg(i, "Total", "Over") for i in range(2, 5)] + autres
+    assert pr.familles_en_exces(ok) == [] and pr.combo_admissible(ok)
+    trop_handicap = [leg(0, "Handicap"), leg(1, "Handicap Asiatique"), leg(2, "Handicap")] + [leg(i, "Total", "Over") for i in range(3, 5)] + autres
+    assert [f for f, _, _ in pr.familles_en_exces(trop_handicap)] == ["handicap"]
+    assert not pr.combo_admissible(trop_handicap)
+    assert any("famille « handicap »" in x for x in pr.regles_coupon(trop_handicap))
+    trop_buts = [leg(0, "Handicap")] + [leg(i, c, "Over") for i, c in enumerate(["Total", "Total Équipe 1", "Total Équipe 2", "Total", "Total Équipe 1"], 1)] + autres[:2]
+    assert [f for f, _, _ in pr.familles_en_exces(trop_buts)] == ["buts"]
+    assert pr.familles_en_exces(trop_handicap, {"part_max_famille": {"handicap": 0.5}}) == []     # un profil peut fixer ses parts
+
+
+def test_valider_agent_refuse_trop_de_handicaps():
+    pool = {f"A{i} vs B{i}": [_sel(f"A{i} vs B{i}", "Handicap", "1", 1.3)] for i in range(6)}
+    pool.update({f"C{i} vs D{i}": [_sel(f"C{i} vs D{i}", "Double Chance", "1X", 1.3)] for i in range(6)})   # des alternatives existent : la règle s'applique
+    catalogue, _ = st.construire_catalogue(pool)
+    six = {"coupons": [{"profil": "p1", "strategie": "s", "jambes": [{"id": f"P{i}"} for i in range(1, 7)]}]}
+    _, problemes, _ = st.valider(six, catalogue, [PROFIL])
+    assert any("famille « handicap »" in p for p in problemes), problemes
