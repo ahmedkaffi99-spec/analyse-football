@@ -102,6 +102,9 @@ def test_autre_run_en_cours_detecte_seulement_un_run_plus_ancien_et_recent():
 
 
 def test_run_simultane_s_abstient_sans_rien_depenser(monkeypatch):
+    # Sur GitHub Actions, GITHUB_RUN_ID est défini et tache_run désactive volontairement la garde DB (le groupe de concurrence du workflow sérialise déjà les runs) :
+    # le test simule l'environnement hors GitHub (Termux/API), seul cas où la garde reste active. Sans cette ligne il échouait en CI et passait en local.
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
     with SessionLocal() as db:
         premier = _run(db, "en_cours", quand=datetime.now(timezone.utc) - timedelta(minutes=5))
     monkeypatch.setattr(taches, "executer_run", lambda *a, **k: pytest.fail("un run concurrent ne doit rien exécuter"))
