@@ -39,7 +39,7 @@ def construire(env):
         matrice = [{"etiquette": modele, "pilote": MODELES[modele], "reutiliser": ""}]
         if modele_2:   # comparaison de deux modèles dans le même lancement (07/11/2026) : l'un après l'autre, le second relit la collecte du premier (mêmes données, un seul appel API)
             matrice.append({"etiquette": modele_2, "pilote": MODELES[modele_2], "reutiliser": "1"})
-        if modele == "deepseek" and not modele_2:     # vote final : seul le pilote DeepSeek est comparé aux autres modèles
+        if modele == "deepseek" and not modele_2 and _choix(env.get("VOTE_IN"), "oui") != "aucun":     # vote final : seul le pilote DeepSeek est comparé aux autres modèles ; champ « vote » = aucun : pas d'appel OpenRouter
             vote = (env.get("VOTE_VAR") or "").strip() or VOTE_DEFAUT
     sortie = {"matrice": json.dumps(matrice, ensure_ascii=False, separators=(",", ":")), "moteur": moteur,
               "telegram": "true" if telegram else "", "vote": vote, "date_debut": "", "date_fin": "", "ttl": ""}

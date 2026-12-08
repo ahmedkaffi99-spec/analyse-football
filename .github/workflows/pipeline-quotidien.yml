@@ -88,6 +88,13 @@ on:
           - "non"
           - "oui"
         default: "non"
+      vote:
+        description: "16. Vote final (GPT via OpenRouter, comparé au pilote DeepSeek) : oui (défaut) ou aucun (DeepSeek seul, aucun appel OpenRouter)"
+        type: choice
+        options:
+          - "oui"
+          - "aucun"
+        default: "oui"
 
 concurrency:
   # Exécution strictement séquentielle : éviter les deadlocks Supabase et la saturation API-Football.
@@ -133,6 +140,7 @@ jobs:
           JAMBES: ${{ inputs.jambes }}
           BANDES: ${{ inputs.bandes }}
           TOUTES_FAMILLES: ${{ inputs.toutes_familles }}
+          VOTE_IN: ${{ inputs.vote }}
           UN_PARI_PAR_MATCH: ${{ inputs.un_pari_par_match }}
           VOTE_VAR: ${{ vars.MODELES_VOTE }}
         run: python backend/app/preparer_formulaire.py

@@ -125,3 +125,10 @@ def test_toutes_familles_obligatoires_sur_demande():
     for valeur in ({}, {"TOUTES_FAMILLES": "non"}):
         non = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", **valeur})["profils"])
         assert not any(p.get("familles_obligatoires") for p in non)
+
+
+def test_vote_desactivable_par_le_formulaire():
+    """14/12/2026 : champ « vote » = aucun -> DeepSeek seul, aucun appel OpenRouter ; sinon le vote reste actif par défaut."""
+    assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "VOTE_IN": "aucun", "VOTE_VAR": "openai/gpt-6.1-sol"})["vote"] == "aucun"
+    assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "VOTE_IN": "oui"})["vote"] == pf.VOTE_DEFAUT
+    assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek"})["vote"] == pf.VOTE_DEFAUT
