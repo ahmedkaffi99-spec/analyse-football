@@ -248,7 +248,10 @@ def construire_profils_dynamiques(nb_matchs_eligibles):
 # gagne. Au run 9 (samedi midi), essayés un par un, tous étaient saturés (429) ou trop lents.
 # Les plus rapides d'abord ; Nemotron 3 Ultra retiré (4 min 30 sans JSON au run 8).
 # Retirés (run 10) : inkling-small (403, réservé aux « agentic harnesses ») et ling-3.0-flash-fin (400).
-OPENROUTER_MODELES_DEFAUT = ("nvidia/nemotron-3.5-lightning:free,"
+# 14/12/2026 (test réel « test-modeles-gratuits ») : deux modèles gratuits ajoutés en tête, qui ont répondu avec un JSON lisible en 0,6 s et 1,5 s ; avec les trois autres qui répondaient
+# (Groq gpt-oss-120b, Gemini 3.7 flash, openrouter/free) cela fait 5 modèles gratuits utilisables. Les autres identifiants de la liste ont échoué ce jour-là (réponse vide, 429, 404).
+OPENROUTER_MODELES_DEFAUT = ("nvidia/nemotron-3.5-super-vl:free,meta/muse-ember-1.1:free,"
+                             "nvidia/nemotron-3.5-lightning:free,"
                              "google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,"
                              "google/gemma-4-26b-a4b-it:free,poolside/laguna-s-2.1:free,openrouter/free")
 # DeepSeek (API officielle) : deepseek-flash = DeepSeek-V4.1-Flash

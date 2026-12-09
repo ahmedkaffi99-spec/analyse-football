@@ -133,3 +133,12 @@ def test_vote_desactive_par_defaut_et_activable_par_le_formulaire():
     assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "VOTE_IN": "aucun", "VOTE_VAR": "openai/gpt-6.1-sol"})["vote"] == "aucun"
     assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek", "VOTE_IN": "oui"})["vote"] == pf.VOTE_DEFAUT
     assert pf.construire({"EVENEMENT": "schedule"})["vote"] == "aucun"      # passages planifiés : DeepSeek plateforme seul
+
+
+def test_groupes_gratuits_proposes_comme_pilote():
+    """14/12/2026 : « groupe-a » (Gemini puis Groq) et « groupe-b » (OpenRouter gratuits) sont des pilotes possibles, sans vote."""
+    for g in ("groupe-a", "groupe-b"):
+        s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": g, "VOTE_IN": "oui"})
+        assert json.loads(s["matrice"]) == [{"etiquette": g, "pilote": g, "reutiliser": ""}] and s["vote"] == "aucun"
+    deux = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "groupe-a", "MODELE_2": "groupe-b"})
+    assert [m["pilote"] for m in json.loads(deux["matrice"])] == ["groupe-a", "groupe-b"]
