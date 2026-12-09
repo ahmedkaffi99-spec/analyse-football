@@ -166,11 +166,12 @@ _appels_odds_api_football_consommes = 0  # compteur réel, jamais estimé — vo
 
 # COMPLÉMENT BET365 (14/12/2026, demande explicite : « 1 et 2 ») : depuis le 24-25/10/2026 API-Football ne transmet plus, pour 1xBet, les tirs, tirs cadrés, hors-jeux ni fautes. Quand l'une de
 # ces catégories manque dans la réponse de 1xBet, la cote de BET365 (même API, même clé, 1 appel de plus par match) est utilisée ; le nom du marché porte alors « [Bet365] » (visible sur le ticket :
-# la cote 1xBet peut différer, à vérifier avant de parier). SUPPLEMENT_BET365=0 le désactive.
+# la cote 1xBet peut différer, à vérifier avant de parier). DÉSACTIVÉ PAR DÉFAUT depuis le 14/12/2026 (demande du propriétaire : « exclus tout ce qui n'est pas cote 1xBet ») ;
+# SUPPLEMENT_BET365=1 le réactive.
 CATEGORIES_SUPPLEMENT_BET365 = frozenset({"TIRS_TOTAL", "TIRS_CADRES_TOTAL", "HORS_JEUX_TOTAL", "HORS_JEUX_EQUIPE_DOM", "HORS_JEUX_EQUIPE_EXT",
                                           "FAUTES_TOTAL", "FAUTES_EQUIPE_DOM", "FAUTES_EQUIPE_EXT"})
 BOOKMAKER_SUPPLEMENT = 8   # Bet365
-SUPPLEMENT_BET365_ACTIF = os.getenv("SUPPLEMENT_BET365", "1").strip().lower() not in ("0", "non", "false", "no")
+SUPPLEMENT_BET365_ACTIF = os.getenv("SUPPLEMENT_BET365", "0").strip().lower() in ("1", "true", "oui", "yes")
 
 
 def _supplement_bet365(fixture_id_api_football, categories_manquantes):
@@ -195,6 +196,11 @@ def _supplement_bet365(fixture_id_api_football, categories_manquantes):
     if sortie:
         print(f"      ➕ Complément Bet365 : {len(sortie)} marché(s) ({', '.join(sorted({x['marche'].split(' [')[0] for x in sortie}))}) — cote Bet365, pas 1xBet.")
     return sortie
+
+
+# Heure de MISE À JOUR des cotes par le fournisseur (champ `update` d'API-Football), par fixture : le ticket l'affiche en plus de l'heure de notre relevé (14/12/2026 : API-Football
+# ne rafraîchit les cotes 1xBet qu'environ toutes les 4 h ; mesuré le 09/12 à 01:59 UTC : 1,8 h, 2,0 h et 5,8 h d'âge selon le match).
+_maj_fournisseur_par_fixture = {}
 
 
 def recuperer_marches_pour_fixture_api_football(fixture_id_api_football):
@@ -224,6 +230,7 @@ def recuperer_marches_pour_fixture_api_football(fixture_id_api_football):
               f"jamais présentées comme actuelles.")
         return None
 
+    _maj_fournisseur_par_fixture[fixture_id_api_football] = resultat.maj_fournisseur_utc
     if resultat.marches_indisponibles:
         print(f"      → Marchés API-Football indisponibles pour ce match : "
               f"{', '.join(resultat.marches_indisponibles)}")
@@ -2100,6 +2107,7 @@ def collecter_donnees():
                                else (donnees_af or {}).get("fixture_date")),
                 "tous_marches": tous_marches,
                 "cotes_bookmakers": cotes_bookmakers,
+                "cotes_maj_fournisseur": _maj_fournisseur_par_fixture.get(fixture_id_oddspapi),   # heure de mise à jour des cotes 1xBet chez API-Football (ISO), ou None
             },
             "serper": contexte_web,
             "stats_historiques": {"home": stats_home, "away": stats_away},

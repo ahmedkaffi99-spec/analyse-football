@@ -104,3 +104,24 @@ def test_complement_bet365_candidats_etiquetes_et_desactivable(monkeypatch):
     monkeypatch.setattr(cd, "SUPPLEMENT_BET365_ACTIF", False)
     appels = _faux_adaptateur(monkeypatch, {11: [_bet("Goals Over/Under", [("Over 2.5", 1.57), ("Under 2.5", 2.39)])], 8: BETS_BET365})
     assert [m["marche"] for m in cd.recuperer_marches_pour_fixture_api_football(1)] == ["Over Under Full Time"] and appels == [11]
+
+
+def test_seules_les_cotes_1xbet_sont_utilisees_par_defaut(monkeypatch):
+    """14/12/2026 (« exclus tout ce qui n'est pas cote 1xBet ») : complément Bet365 désactivé par défaut ; le seul bookmaker lu par la collecte des marchés est 1xBet (id 11)."""
+    import importlib
+    monkeypatch.delenv("SUPPLEMENT_BET365", raising=False)
+    importlib.reload(cd)
+    try:
+        assert cd.SUPPLEMENT_BET365_ACTIF is False
+        appels = _faux_adaptateur(monkeypatch, {11: [_bet("Goals Over/Under", [("Over 2.5", 1.57), ("Under 2.5", 2.39)])], 8: BETS_BET365})
+        monkeypatch.setattr(cd, "_respecter_rate_limit_api_football", lambda: None)
+        marches = cd.recuperer_marches_pour_fixture_api_football(1)
+        assert appels == [11] and [m["marche"] for m in marches] == ["Over Under Full Time"]       # aucun appel Bet365, aucun marché Bet365
+        assert cd.COLLECTER_AUTRES_BOOKMAKERS is False and cd.FOURNISSEUR_COTES == "api_football"
+        # une réponse qui ne contient QUE d'autres bookmakers ne produit aucune cote
+        autre = _data(8, BETS_BET365)
+        cotations, _, _ = a.extraire_cotations_brutes(autre)
+        assert cotations == []
+    finally:
+        monkeypatch.undo()
+        importlib.reload(cd)

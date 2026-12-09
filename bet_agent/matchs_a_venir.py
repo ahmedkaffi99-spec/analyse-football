@@ -70,6 +70,15 @@ def ligne_fraicheur(donnees, maintenant=None):
     maintenant = maintenant or datetime.now(timezone.utc)
     debuts = sorted(d for d in (coup_envoi(m) for m in (donnees or {}).get("matchs", [])) if d is not None and d > maintenant)
     texte = f"🕒 Cotes relevées à {collecte.strftime('%H:%M')} UTC"
+    # Heure de mise à jour par le FOURNISSEUR (la plus ancienne des matchs) : API-Football ne rafraîchit les cotes 1xBet que toutes les ~4 h, donc l'heure de relevé seule laisse croire à des cotes
+    # plus fraîches qu'elles ne sont (14/12/2026 : cotes du run de 23:47 UTC datant en réalité de 20:11 UTC).
+    majs = sorted(d for d in (_en_datetime(((m.get("oddspapi") or {}).get("cotes_maj_fournisseur"))) for m in (donnees or {}).get("matchs", [])) if d is not None)
+    avertissement = ""
+    if majs:
+        age_min = max(0, int((maintenant - majs[0]).total_seconds() // 60))
+        texte += f" (mises à jour par le fournisseur à {majs[0].strftime('%H:%M')} UTC, il y a {age_min // 60} h {age_min % 60:02d})"
+        if age_min > 120:
+            avertissement = " ⚠️ Ces cotes ont pu bouger depuis."
     if debuts:
         texte += f" · prochain match à {debuts[0].strftime('%H:%M')} UTC"
-    return texte + " — vérifie les cotes sur 1xBet avant de parier."
+    return texte + " — vérifie les cotes sur 1xBet avant de parier." + avertissement

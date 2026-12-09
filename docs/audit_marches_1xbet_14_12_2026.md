@@ -45,5 +45,5 @@ pagination (une seule page), paramètre `bet=` par type (rien), 24 autres bookma
 ## Complément Bet365 (même API, même clé)
 Bet365 sert encore : Total Shots, Total ShotOnGoal, Offsides Total / Home Total / Away Total, Cards Over/Under + handicaps, Home/Away Team Total Cards, Player Fouls Committed (fautes de JOUEURS seulement, pas de total d'équipe).
 Le pipeline utilise désormais Bet365 pour tirs, tirs cadrés, hors-jeux et fautes quand 1xBet ne les transmet pas ; le marché porte « [Bet365] » dans son nom (visible sur le ticket) : la cote 1xBet peut différer, à vérifier avant de parier.
-Désactivable : `SUPPLEMENT_BET365=0`. Coût : 1 appel API-Football de plus par match.
+**Désactivé par défaut depuis le 14/12/2026** (demande du propriétaire : seules les cotes 1xBet sont utilisées). Réactivable : `SUPPLEMENT_BET365=1`. Coût si actif : 1 appel API-Football de plus par match.
 Non repris (sens incertain) : Home/Away Team Total Cards (cartons de l'équipe : jaunes seuls ou jaunes + rouges ?).
