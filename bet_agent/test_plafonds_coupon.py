@@ -158,3 +158,26 @@ def test_athletic_bilbao_est_apparie_a_athletic_club():
     """14/12/2026 : « Rayo Vallecano - Athletic Bilbao » (liste manuelle) n'était apparié qu'à 79 % avec « Athletic Club » : le match était absent de tous les coupons du run 376."""
     import collecte_donnees as cd
     assert cd.score_paire_equipes("Rayo Vallecano", "Athletic Bilbao", "Rayo Vallecano", "Athletic Club") >= 90
+
+
+def _pick(cat, sel, edge, p=70, cote=1.4):
+    return {"match": "M", "pick": {"categorie": cat, "selection": sel, "cote": cote, "proba_modele_pct": p, "edge_pct": edge, "marche": cat}}
+
+
+def test_catalogue_exclut_les_paris_a_edge_negatif(monkeypatch):
+    import agent_strategie as st
+    monkeypatch.delenv("EDGE_MIN_JAMBE", raising=False)
+    pool = {"M": [_pick("Double Chance", "12", -8.4, cote=1.2), _pick("Total", "Under", 1.1), _pick("BTTS", "Yes", 0.0)]}
+    catalogue, _ = st.construire_catalogue(pool, seuil_proba=0)
+    assert {c["pick"]["categorie"] for c in catalogue.values()} == {"Total", "BTTS"}
+    monkeypatch.setenv("EDGE_MIN_JAMBE", "aucun")
+    catalogue, _ = st.construire_catalogue(pool, seuil_proba=0)
+    assert len(catalogue) == 3
+
+
+def test_double_chance_plafonnee_a_un_tiers_du_coupon():
+    from moteur import profils_risque as pr
+    dc = lambda i: {"match": f"M{i}", "categorie": "Double Chance", "selection": "12"}
+    autres = [{"match": f"A{i}", "categorie": c, "selection": s} for i, (c, s) in enumerate([("Corners", "Under"), ("BTTS", "Yes"), ("Handicap", "1"), ("Cartons", "Over")])]
+    assert pr.familles_en_exces([dc(0), dc(1), dc(2), dc(3)] + autres)           # 4 sur 8 > plafond de 2
+    assert not pr.familles_en_exces([dc(0), dc(1)] + autres)                     # 2 sur 6 : accepté

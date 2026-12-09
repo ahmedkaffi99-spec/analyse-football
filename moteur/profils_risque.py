@@ -44,7 +44,8 @@ MAX_JAMBES_UNDER_EQUIPE = int(_lire("MAX_JAMBES_UNDER_EQUIPE", 4))
 # Mix de marchés (14/12/2026, étude : depuis le 14/11 Handicap + Handicap asiatique = 38 % des jambes, Total buts match + équipe = 45 %, le reste presque absent).
 # Part maximale des jambes d'un coupon par famille : handicap (classique et asiatique) 1/3, buts (totaux du match et d'une équipe) 1/2. Minimum 2 jambes par famille
 # (comme la diversité famille/sens). Variables PART_MAX_HANDICAP / PART_MAX_BUTS ; 0 ou 1 = pas de plafond.
-PART_MAX_FAMILLE = {"handicap": _lire("PART_MAX_HANDICAP", 0.34), "buts": _lire("PART_MAX_BUTS", 0.5)}
+PART_MAX_FAMILLE = {"handicap": _lire("PART_MAX_HANDICAP", 0.34), "buts": _lire("PART_MAX_BUTS", 0.5),
+                    "resultat": _lire("PART_MAX_RESULTAT", 0.34)}   # 15/12/2026 : double chance / draw no bet / résultat 1X2 : au plus 1/3 des jambes (run 386 : 4 doubles chances sur 8)
 
 _SENS_MOTS = (("over", ("over", "plus")), ("under", ("under", "moins")), ("yes", ("yes", "oui")), ("no", ("no", "non")))
 

@@ -112,7 +112,7 @@ choisis librement selon le niveau de risque du profil.
 jamais le même pari exact ni deux coupons identiques. Un même pari ne figure que dans UN coupon du jour, tous runs confondus (ceux déjà pris par un autre run \
 ne sont plus dans le catalogue), et un coupon contient AU PLUS 4 paris « moins de buts d'une équipe » (Under sur Total Équipe 1 ou 2) : ces paris sont corrélés, \
 complète avec d'autres types (handicap, double chance, total du match, buts de l'autre équipe). VARIE LES FAMILLES DE MARCHÉS : au plus 1/3 des jambes en Handicap \
-(classique et asiatique) et au plus la moitié en Total buts (match ou équipe) ; le reste en double chance, corners, BTTS, pair/impair, tirs ou autres familles présentes \
+(classique et asiatique), au plus 1/3 en double chance / résultat et au plus la moitié en Total buts (match ou équipe) ; le reste en corners, cartons, BTTS, pair/impair, tirs ou autres familles présentes \
 dans le catalogue. HANDICAP : quand tu en prends un, préfère le côté PRUDENT avec un handicap positif de l'équipe visée (ex. « Porto +2 » à 1.35, « Bodø +1 » à 1.30 ; sur 1xBet chaque équipe affiche sa propre ligne, « 2 (1) » = extérieur +1) dans la zone de cote 1.30–1.80, plutôt qu'un handicap négatif d'un favori (cote > 2) ou une cote < 1.20. Chaque profil doit obtenir SON coupon : un match peut resservir dans un autre coupon avec un pari \
 différent, donc les matchs ne manquent pas ; ne t'abstiens sur un profil que si AUCUNE combinaison du catalogue ne respecte ses règles, jamais pour éviter de \
 réfléchir ni pour forcer des paris moyens.

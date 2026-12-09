@@ -56,6 +56,18 @@ COTE_TOTALE_MIN = 5.0
 SEUIL_PROBA_CATALOGUE = ae.PROBA_MIN_FORTE
 # Garde technique (06/11/2026, seuil de probabilité retiré) : au plus N paris par match, les plus probables d'abord, pour que le catalogue
 # reste lisible par l'IA (sans seuil, il contiendrait aussi toutes les lignes exotiques). 0 ou vide = illimité.
+# 15/12/2026 (demande de l'utilisateur) : un pari à edge NÉGATIF (la cote paie moins que la probabilité calculée) n'entre plus au catalogue. Seuil en % (défaut 0) ;
+# variable EDGE_MIN_JAMBE ; « aucun » désactive le filtre. Exemple du run 386 : double chance 12 @1.20 à -8.4 %.
+def _edge_min():
+    brut = (os.getenv("EDGE_MIN_JAMBE") or "").strip().lower()
+    if brut in ("aucun", "none", "off"):
+        return None
+    try:
+        return float(brut.replace(",", ".")) if brut else 0.0
+    except ValueError:
+        return 0.0
+
+
 CATALOGUE_MAX_PAR_MATCH = int(os.getenv("CATALOGUE_MAX_PAR_MATCH") or 60) or 10**6
 # Garde-fou contre les cotes individuelles quasi nulles (ex. 1.02). Aucune cote totale cible ni plafond.
 try:
@@ -166,10 +178,12 @@ def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozen
     avis = avis or {}
     catalogue, lignes, numero = {}, [], 0
     exclues = categories_exclues()
+    edge_min = _edge_min()
     for match, candidats in pool.items():
         retenus = _plafonner_par_famille(sorted(
             (c for c in candidats if c["pick"].get("proba_modele_pct") is not None
              and c["pick"]["proba_modele_pct"] >= seuil_proba
+             and (edge_min is None or (c["pick"].get("edge_pct") is not None and c["pick"]["edge_pct"] >= edge_min))
              and cote_jambe_admissible(c["pick"].get("cote"))
              and c["pick"].get("categorie") not in exclues),
             key=lambda c: c["pick"]["proba_modele_pct"], reverse=True), CATALOGUE_MAX_PAR_MATCH)
