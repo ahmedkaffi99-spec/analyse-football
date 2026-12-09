@@ -45,7 +45,8 @@ def expliquer_marche(categorie, selection_brute, handicap):
                                 "onglet Total équipe 1 / Total buts équipe domicile"),
             "Total Équipe 2": ("le nombre de buts marqués par l'ÉQUIPE 2 (extérieure) SEULE — pas le match entier",
                                 "onglet Total équipe 2 / Total buts équipe extérieure"),
-            "Total Corners": ("le nombre total de corners du match", "onglet Corners / Total corners"),
+            # 14/12/2026 : onglets nommés comme dans l'application 1xBet (captures du 09/12/2026, interface anglaise) : Corners, Yellow Cards, Cards, Fouls, Offsides, Shots On Target ; dans chacun, sections Total, Total 1, Total 2, Handicap.
+            "Total Corners": ("le nombre total de corners du match", "onglet Corners / Total"),
             # "Total Cartons" = cartons JAUNES uniquement — confirmé le 03/10/2026 par capture
             # d'écran 1xBet (onglet "Yellow Cards", aucun marché carton rouge n'existe sur
             # 1xBet) : cohérent avec calculer_mu_cartons_depuis_stats_detaillees, qui exclut
@@ -61,10 +62,10 @@ def expliquer_marche(categorie, selection_brute, handicap):
                                         "pas le match entier", "onglet Yellow Cards / Total 1"),
             "Total Cartons Équipe 2": ("le nombre de cartons JAUNES reçus par l'ÉQUIPE 2 (extérieure) SEULE — "
                                         "pas le match entier", "onglet Yellow Cards / Total 2"),
-            "Total Fautes": ("le nombre total de fautes commises du match", "onglet Fautes / Total fautes"),
-            "Total Tirs": ("le nombre total de tirs (cadrés + non cadrés) du match", "onglet Tirs / Total tirs"),
-            "Total Tirs Cadrés": ("le nombre total de tirs CADRÉS du match", "onglet Tirs cadrés / Shots on target"),
-            "Total Hors-jeux": ("le nombre total de hors-jeux du match", "onglet Hors-jeux / Offsides"),
+            "Total Fautes": ("le nombre total de fautes commises du match", "onglet Fouls / Total"),
+            "Total Tirs": ("le nombre total de tirs (cadrés + non cadrés) du match", "onglet Shots / Total"),
+            "Total Tirs Cadrés": ("le nombre total de tirs CADRÉS du match", "onglet Shots On Target / Total"),
+            "Total Hors-jeux": ("le nombre total de hors-jeux du match", "onglet Offsides / Total"),
         }
         objet, onglet = objet_par_categorie[categorie]
         return f"{objet} doit être {sens} à {handicap}", onglet
