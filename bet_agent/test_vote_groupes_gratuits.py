@@ -80,3 +80,10 @@ def test_une_abstention_du_modele_n_annule_pas_ses_autres_coupons(monkeypatch):
     profils = [{"cle": "coupon1", "cote_totale_min": 1.0, "cote_totale_max": 10.0}, {"cle": "coupon2"}]
     res = ombre.composer_ombre({}, profils, {}, "", modeles=["groupe-b"], duree_max_s=30)
     assert res[0]["erreur"] is None and [c["profil"] for c in res[0]["coupons"]] == ["coupon1"] and res[0]["coupons"][0]["cote_totale"] == 2.4
+
+
+def test_abstention_sur_tous_les_profils_est_expliquee(monkeypatch):
+    resultat = {"coupons": {"coupon1": {"abstention": "pas assez de matchs pour 6 jambes", "strategie": "s"}, "coupon2": {"abstention": "idem", "strategie": "s"}}}
+    monkeypatch.setattr(ombre.st, "composer_coupons", lambda *a, **k: resultat)
+    res = ombre.composer_ombre({}, [{"cle": "coupon1"}, {"cle": "coupon2"}], {}, "", modeles=["groupe-b"], duree_max_s=30)
+    assert res[0]["coupons"] == [] and "abstention du modèle pour tous les profils" in res[0]["erreur"] and "pas assez de matchs pour 6 jambes" in res[0]["erreur"]

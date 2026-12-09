@@ -170,7 +170,10 @@ def _composer_un_modele(modele, pool, profils, catalogue, catalogue_texte, cle, 
                     continue
                 coupons.append(_resume_coupon(cle_p, par_cle[cle_p], v["selections"]))
         if erreur is None and not coupons:   # explication plutôt qu'un silence : dernière erreur d'appel, sinon rejet par Python
-            if mesure is not None and mesure.erreurs:
+            abstentions = [f"{c} : {str(v.get('abstention'))[:160]}" for c, v in ((resultat or {}).get("coupons") or {}).items() if v.get("abstention")]
+            if abstentions:   # le modèle a répondu mais renonce à tous les profils : on garde SA raison (14/12/2026, run 382)
+                erreur = "abstention du modèle pour tous les profils : " + " | ".join(abstentions)
+            elif mesure is not None and mesure.erreurs:
                 erreur = "appel(s) en échec : " + mesure.erreurs[-1]
             elif mesure is not None and mesure.appels:
                 erreur = f"aucun coupon valide après {mesure.appels} appel(s) ; rejets de Python : " + " | ".join(r[:140] for r in rejets[-3:])
