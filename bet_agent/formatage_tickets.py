@@ -104,6 +104,28 @@ def expliquer_marche(categorie, selection_brute, handicap):
         return (f"l'équipe {cote_txt} doit gagner (en cas de match nul, la mise est intégralement remboursée)",
                 "onglet Nul remboursé (Draw No Bet)")
 
+    if categorie in ("Pair/Impair Équipe 1", "Pair/Impair Équipe 2"):
+        num = "1" if categorie.endswith("1") else "2"
+        cote_txt = "domicile" if num == "1" else "extérieure"
+        parite = "IMPAIR (1, 3, 5, ...)" if sel == "odd" else "PAIR (0, 2, 4, ...)"
+        return f"le nombre de buts de l'ÉQUIPE {num} ({cote_txt}) SEULE doit être {parite}", f"{'Home' if num == '1' else 'Away'} Odd/Even"
+
+    if categorie == "Pair/Impair Corners":
+        parite = "IMPAIR (1, 3, 5, ...)" if sel == "odd" else "PAIR (0, 2, 4, ...)"
+        return f"le nombre total de corners du match doit être {parite}", "onglet Corners / Odd/Even"
+
+    if categorie == "Corners 1X2":
+        guide = {"1": "l'équipe à domicile doit obtenir PLUS de corners que l'extérieure", "x": "les deux équipes doivent obtenir autant de corners",
+                 "2": "l'équipe extérieure doit obtenir PLUS de corners que le domicile"}.get(sel, f"corners 1x2 : {selection_brute}")
+        return guide, "onglet Corners / 1x2"
+
+    if categorie == "Corners Double Chance":
+        sel_norm = re.sub(r"[^a-z0-9]", "", sel)
+        guide = {"1x": "le domicile doit obtenir autant de corners OU plus que l'extérieur", "x2": "l'extérieur doit obtenir autant de corners OU plus que le domicile",
+                 "2x": "l'extérieur doit obtenir autant de corners OU plus que le domicile",
+                 "12": "une des deux équipes doit obtenir PLUS de corners (pas d'égalité)"}.get(sel_norm, f"corners double chance : {selection_brute}")
+        return guide, "onglet Corners / Double Chance"
+
     if categorie == "Pair/Impair":
         if sel == "odd":
             return "le nombre total de buts du match doit être IMPAIR (1, 3, 5, ...)", "onglet Pair/Impair (Odd/Even)"

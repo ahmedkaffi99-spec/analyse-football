@@ -157,9 +157,44 @@ MARCHES_API_FOOTBALL_VALIDES = {
     "Shots On Target - Over Under Full Time",
     # 14/12/2026 (« tous les marchés, aucune diversité perdue ») : pair/impair, handicaps de corners, de fautes et de hors-jeux (ces deux derniers étaient exclus depuis le 22/10/2026).
     "Odd Even Full Time", "Corners - Handicap", "Fouls - Handicap", "Offsides - Handicap", "Cards - Over Under Full Time",
+    # Audit du 14/12/2026 : marchés du match entier servis par 1xBet mais jamais branchés
+    "Odd Even Team 1", "Odd Even Team 2", "Corners - Odd Even", "Corners - 1X2", "Corners - Double Chance",
 }
 
 _appels_odds_api_football_consommes = 0  # compteur réel, jamais estimé — voir rapport de run
+
+
+# COMPLÉMENT BET365 (14/12/2026, demande explicite : « 1 et 2 ») : depuis le 24-25/10/2026 API-Football ne transmet plus, pour 1xBet, les tirs, tirs cadrés, hors-jeux ni fautes. Quand l'une de
+# ces catégories manque dans la réponse de 1xBet, la cote de BET365 (même API, même clé, 1 appel de plus par match) est utilisée ; le nom du marché porte alors « [Bet365] » (visible sur le ticket :
+# la cote 1xBet peut différer, à vérifier avant de parier). SUPPLEMENT_BET365=0 le désactive.
+CATEGORIES_SUPPLEMENT_BET365 = frozenset({"TIRS_TOTAL", "TIRS_CADRES_TOTAL", "HORS_JEUX_TOTAL", "HORS_JEUX_EQUIPE_DOM", "HORS_JEUX_EQUIPE_EXT",
+                                          "FAUTES_TOTAL", "FAUTES_EQUIPE_DOM", "FAUTES_EQUIPE_EXT"})
+BOOKMAKER_SUPPLEMENT = 8   # Bet365
+SUPPLEMENT_BET365_ACTIF = os.getenv("SUPPLEMENT_BET365", "1").strip().lower() not in ("0", "non", "false", "no")
+
+
+def _supplement_bet365(fixture_id_api_football, categories_manquantes):
+    """Marchés Bet365 des catégories manquantes chez 1xBet, renommés « … [Bet365] » (marche_id « b3:… »). Jamais bloquant : [] en cas d'échec."""
+    global _appels_odds_api_football_consommes
+    import adaptateur_api_football as adf
+
+    _respecter_rate_limit_api_football()
+    _appels_odds_api_football_consommes += 1
+    r = adf.capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=TTL_COTES_API_FOOTBALL_SECONDES, bookmaker_id=BOOKMAKER_SUPPLEMENT)
+    if r.quota_epuise or r.erreur or r.perime:
+        print(f"      ℹ️ Complément Bet365 indisponible ({'429' if r.quota_epuise else (r.erreur or 'cotes périmées')}).")
+        return []
+    sortie = []
+    for m in r.marches:
+        parties = str(m.get("marche_id", "")).split(":")
+        if len(parties) >= 2 and parties[1] in categories_manquantes and m["marche"] in MARCHES_API_FOOTBALL_VALIDES:
+            m2 = dict(m)
+            m2["marche_id"] = ("b3:" + ":".join(parties[1:]))[:32]
+            m2["marche"] = f"{m['marche']} [Bet365]"
+            sortie.append(m2)
+    if sortie:
+        print(f"      ➕ Complément Bet365 : {len(sortie)} marché(s) ({', '.join(sorted({x['marche'].split(' [')[0] for x in sortie}))}) — cote Bet365, pas 1xBet.")
+    return sortie
 
 
 def recuperer_marches_pour_fixture_api_football(fixture_id_api_football):
@@ -193,6 +228,10 @@ def recuperer_marches_pour_fixture_api_football(fixture_id_api_football):
         print(f"      → Marchés API-Football indisponibles pour ce match : "
               f"{', '.join(resultat.marches_indisponibles)}")
     marches_valides = [m for m in resultat.marches if m["marche"] in MARCHES_API_FOOTBALL_VALIDES]
+    if SUPPLEMENT_BET365_ACTIF and resultat.marches_indisponibles:
+        manquants = CATEGORIES_SUPPLEMENT_BET365 & set(resultat.marches_indisponibles)
+        if manquants:
+            marches_valides += _supplement_bet365(fixture_id_api_football, manquants)
     return marches_valides if marches_valides else None
 
 # Les 9 autres bookmakers sont RETIRÉS (04/11/2026, demande explicite : « garde 1xBet seul ») : le backtest réel (80 matchs,

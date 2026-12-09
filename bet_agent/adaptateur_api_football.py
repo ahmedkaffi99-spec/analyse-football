@@ -93,6 +93,12 @@ CATEGORIES_ODDSPAPI = {
     "Corners - Handicap": "CORNERS_HANDICAP",
     # « Cards » (TOUS les cartons du match) est un onglet DISTINCT de « Yellow Cards » sur 1xBet (capture du 09/12/2026) : catégorie à part, jamais confondue avec les jaunes.
     "Cards - Over Under Full Time": "CARDS_TOTAL",
+    # 14/12/2026 (audit des 40 types servis par 1xBet) : marchés du MATCH ENTIER servis mais jamais branchés.
+    "Odd Even Team 1": "PAIR_IMPAIR_EQUIPE_DOM",
+    "Odd Even Team 2": "PAIR_IMPAIR_EQUIPE_EXT",
+    "Corners - Odd Even": "PAIR_IMPAIR_CORNERS",
+    "Corners - 1X2": "CORNERS_1X2",
+    "Corners - Double Chance": "CORNERS_DC",
 }
 
 # nom de pari API-Football EXACT (voir le test réel du 09/10/2026) -> catégorie canonique.
@@ -127,6 +133,11 @@ MAPPING_API_FOOTBALL = {
     # 14/12/2026 : libellés réellement servis par 1xBet sur les matchs de Ligue des champions (diagnostic bets-bruts-api-football). « Yellow Over/Under » (ci-dessus) n'y est PAS servi,
     # « Cards Over/Under » l'est : c'est l'onglet « Cards » de 1xBet (tous les cartons), DISTINCT de « Yellow Cards » (jaunes seuls) : catégorie CARDS_TOTAL, jugée sur jaunes + rouges.
     "Cards Over/Under": "CARDS_TOTAL",
+    "Home Odd/Even": "PAIR_IMPAIR_EQUIPE_DOM",       # parité des buts de l'équipe à domicile seule
+    "Away Odd/Even": "PAIR_IMPAIR_EQUIPE_EXT",
+    "Corners. Odd/Even": "PAIR_IMPAIR_CORNERS",      # parité du total de corners du match
+    "Corners 1x2": "CORNERS_1X2",                    # quelle équipe obtient le plus de corners (1 / X / 2)
+    "Corners. Double Chance": "CORNERS_DC",
     "Odd/Even": "PAIR_IMPAIR",
     "Corners Asian Handicap": "CORNERS_HANDICAP",
 }
@@ -169,8 +180,12 @@ def _normaliser_selection_api_football(categorie, valeur_brute):
         return m.group(1), float(m.group(2))
     if categorie == "BTTS":
         return ({"Yes": "Yes", "No": "No"}).get(valeur_brute), None
-    if categorie == "PAIR_IMPAIR":
+    if categorie in ("PAIR_IMPAIR", "PAIR_IMPAIR_EQUIPE_DOM", "PAIR_IMPAIR_EQUIPE_EXT", "PAIR_IMPAIR_CORNERS"):
         return ({"Odd": "Odd", "Even": "Even"}).get(valeur_brute), None
+    if categorie == "CORNERS_1X2":
+        return {"Home": "1", "Draw": "X", "Away": "2"}.get(valeur_brute), None
+    if categorie == "CORNERS_DC":
+        return {"Home/Draw": "1X", "Home/Away": "12", "Draw/Away": "2X"}.get(valeur_brute), None
     return None, None
 
 
@@ -181,7 +196,7 @@ def _normaliser_selection_api_football(categorie, valeur_brute):
 _NOMS_ODDSPAPI_PAR_CATEGORIE = {cat: nom for nom, cat in CATEGORIES_ODDSPAPI.items()
                                 if cat != "HANDICAP_EUROPEEN"}
 
-CATEGORIES_SANS_LIGNE = {"1X2", "DOUBLE_CHANCE", "BTTS", "PAIR_IMPAIR"}
+CATEGORIES_SANS_LIGNE = {"1X2", "DOUBLE_CHANCE", "BTTS", "PAIR_IMPAIR", "PAIR_IMPAIR_EQUIPE_DOM", "PAIR_IMPAIR_EQUIPE_EXT", "PAIR_IMPAIR_CORNERS", "CORNERS_1X2", "CORNERS_DC"}
 
 
 @dataclass
@@ -331,7 +346,7 @@ def categories_indisponibles(cotations_brutes):
 
 
 def construire_resultat(data, fixture_id, statut_http, erreur_http, recu_le_utc,
-                        nb_appels_consommes=1, ttl_secondes=90, maintenant=None):
+                        nb_appels_consommes=1, ttl_secondes=90, maintenant=None, bookmaker_id=API_FOOTBALL_BOOKMAKER_1XBET):
     """Point d'entrée PUR (aucun appel réseau) : prend un corps JSON déjà reçu (ou None en cas
     d'échec réseau/HTTP) et produit un ResultatAdaptateur complet. Séparé de l'appel HTTP lui-
     même pour être testable avec des réponses synthétiques, y compris les cas d'erreur."""
@@ -350,7 +365,7 @@ def construire_resultat(data, fixture_id, statut_http, erreur_http, recu_le_utc,
         resultat.erreur = "aucune donnee"
         return resultat
 
-    cotations_brutes, maj_fournisseur, erreur_parsing = extraire_cotations_brutes(data)
+    cotations_brutes, maj_fournisseur, erreur_parsing = extraire_cotations_brutes(data, bookmaker_id=bookmaker_id)
     resultat.maj_fournisseur_utc = maj_fournisseur
     if erreur_parsing:
         resultat.erreur = erreur_parsing
@@ -393,7 +408,7 @@ def capturer_cotes_tous_bookmakers(fixture_id_api_football):
         return None
 
 
-def capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=90):
+def capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=90, bookmaker_id=API_FOOTBALL_BOOKMAKER_1XBET):
     """1 appel réel GET /odds?fixture=&bookmaker=11 + construit un ResultatAdaptateur. Jamais
     de retry automatique ici : en cas de 429, l'appelant décide s'il réessaie plus tard, ce
     fichier ne le fait jamais lui-même."""
@@ -403,7 +418,7 @@ def capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=90):
     try:
         r = requests.get(f"{API_FOOTBALL_BASE}/odds",
                          headers={"x-apisports-key": API_FOOTBALL_KEY or ""},
-                         params={"fixture": fixture_id_api_football, "bookmaker": API_FOOTBALL_BOOKMAKER_1XBET},
+                         params={"fixture": fixture_id_api_football, "bookmaker": bookmaker_id},
                          timeout=20)
     except Exception as e:
         return construire_resultat(None, fixture_id_api_football, None, str(e), recu_le, ttl_secondes=ttl_secondes)
@@ -418,4 +433,4 @@ def capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=90):
                                    recu_le, ttl_secondes=ttl_secondes)
 
     return construire_resultat(data, fixture_id_api_football, r.status_code, None, recu_le,
-                               ttl_secondes=ttl_secondes)
+                               ttl_secondes=ttl_secondes, bookmaker_id=bookmaker_id)
