@@ -659,6 +659,7 @@ def main(argv=None):
     p_live.add_argument("--run-id", type=int, help="limite au run (défaut : tous les runs en attente)")
     p_envoi = sous.add_parser("envoyer", help="envoie sur Telegram les coupons déjà calculés d'un run")
     p_envoi.add_argument("--run-id", type=int, help="numéro du run (défaut : dernier run terminé)")
+    p_envoi.add_argument("--coupons", default="", help="numéros de coupons à envoyer, séparés par des virgules (défaut : tous ceux du run)")
     p_envoi.add_argument("--forcer", action="store_true", help="renvoie même si déjà envoyé")
     p_appr = sous.add_parser("apprendre", help="étudie les erreurs des jours jugés et alimente la mémoire de l'agent")
     p_appr.add_argument("--jour", help="AAAA-MM-JJ : étudie ce jour seulement")

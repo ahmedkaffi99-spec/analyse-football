@@ -319,3 +319,10 @@ def test_nom_marche_enregistre_handicap_avec_equipe_choisie():
 def test_nom_marche_enregistre_handicap_asiatique_quart():
     from app.services.persistance import nom_marche_enregistre
     assert nom_marche_enregistre({"categorie": "Handicap Asiatique", "selection": "2", "handicap": -0.75, "marche": "x"}, "Lens vs Bodo/Glimt") == "Bodo/Glimt +0.75 (handicap asiatique)"
+
+
+def test_commande_envoyer_accepte_l_option_coupons():
+    """Le workflow envoyer-telegram.yml passe --coupons : l'option doit exister (elle manquait, exit code 2 du 09/12/2026)."""
+    import inspect
+    from app import taches
+    assert '"--coupons"' in inspect.getsource(taches)
