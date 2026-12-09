@@ -831,6 +831,26 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
                         candidats.append(_candidat(marche["marche"], handicap, s, proba, edge, categorie))
 
         # --- Both Teams To Score ---
+        elif nom.startswith("corners - 1x2") or nom.startswith("corners - double chance"):
+            # Corners 1X2 / Double Chance du MATCH ENTIER (audit du 14/12/2026 : servis par 1xBet, jamais branchés) : quelle équipe obtient le plus de corners. Poisson indépendante sur la moyenne de
+            # corners PAR ÉQUIPE (mu_corners_equipes) ; approximation (les corners sont légèrement surdispersés, rapport 1,16). Placé AVANT la branche « double chance » des buts.
+            if mu_corners_equipes is None:
+                continue
+            pc_dom, pc_nul, pc_ext = proba_1x2(mu_corners_equipes[0], mu_corners_equipes[1])
+            est_dc_corners = "double chance" in nom
+            categorie_corners = "Corners Double Chance" if est_dc_corners else "Corners 1X2"
+            for s in selections:
+                sel_norm = re.sub(r"[^a-z0-9]", "", s["selection"].lower())
+                if est_dc_corners:
+                    proba = {"1x": pc_dom + pc_nul, "x2": pc_nul + pc_ext, "2x": pc_nul + pc_ext, "12": pc_dom + pc_ext}.get(sel_norm)
+                else:
+                    proba = {"1": pc_dom, "x": pc_nul, "2": pc_ext}.get(sel_norm)
+                if proba is None:
+                    continue
+                edge = calc_edge(proba, s["cote"])
+                if _edge_calculable(edge, proba):
+                    candidats.append(_candidat(marche["marche"], handicap, s, proba, edge, categorie_corners))
+
         elif "both teams to score" in nom or "btts" in nom:
             p_yes = proba_btts(mu_home, mu_away)
             for s in selections:
@@ -1024,6 +1044,26 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
                     edge = calc_edge(p_pair, s["cote"])
                     if _edge_calculable(edge, p_pair):
                         candidats.append(_candidat(marche["marche"], handicap, s, p_pair, edge, "Pair/Impair"))
+
+        # --- Odd/Even PAR ÉQUIPE (buts de l'équipe seule) et Odd/Even des CORNERS du match (audit du 14/12/2026) ---
+        elif "odd even" in nom and "half" not in nom and ("corner" in nom or "team 1" in nom or "team 2" in nom):
+            if "corner" in nom:
+                if mu_corners is None:
+                    continue
+                mu_parite, categorie_parite = mu_corners, "Pair/Impair Corners"
+            elif "team 1" in nom:
+                mu_parite, categorie_parite = mu_home, "Pair/Impair Équipe 1"
+            else:
+                mu_parite, categorie_parite = mu_away, "Pair/Impair Équipe 2"
+            p_impair_p = proba_total_impair(mu_parite)
+            for s in selections:
+                sel_p = s["selection"].lower()
+                proba = p_impair_p if sel_p == "odd" else (1 - p_impair_p if sel_p == "even" else None)
+                if proba is None:
+                    continue
+                edge = calc_edge(proba, s["cote"])
+                if _edge_calculable(edge, proba):
+                    candidats.append(_candidat(marche["marche"], handicap, s, proba, edge, categorie_parite))
 
         # --- Clean Sheet — l'équipe ne prend aucun but ---
         elif "clean sheet" in nom:
