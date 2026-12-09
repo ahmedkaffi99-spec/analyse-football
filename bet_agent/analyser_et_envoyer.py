@@ -303,6 +303,10 @@ class CleIARefusee(ValueError):
     pass
 
 
+class ContenuVide(ValueError):
+    """HTTP 200 mais aucun texte : en mode réflexion, le modèle a consommé tous les jetons de sortie en raisonnement (constaté sur DeepSeek officiel, run 376 du 08/12/2026)."""
+
+
 def _json_present(texte):
     """Vrai si la réponse contient un objet JSON lisible (tolère ```json``` et texte autour)."""
     texte = re.sub(r"```(?:json)?", "", texte or "")
@@ -359,7 +363,7 @@ def _contenu_reponse(fournisseur, r):
     choix = (data.get("choices") or [{}])[0] if isinstance(data, dict) else {}
     content = (choix.get("message") or {}).get("content")
     if not content:
-        raise ValueError(f"{fournisseur} HTTP {r.status_code} : contenu vide")
+        raise ContenuVide(f"{fournisseur} HTTP {r.status_code} : contenu vide")
     return content.strip()
 
 
@@ -1151,8 +1155,8 @@ def candidats_ia():
     return tete + reste
 
 
-def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, delai):
-    """Une requête vers un fournisseur ; renvoie le texte ou lève une erreur lisible."""
+def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, delai, reflexion=True):
+    """Une requête vers un fournisseur ; renvoie le texte ou lève une erreur lisible. reflexion=False : DeepSeek répond directement, sans mode réflexion (reprise après un contenu vide)."""
     nom = f"{NOMS_FOURNISSEURS[fournisseur]} {modele}"
     if fournisseur == "gemini":
         config = {"maxOutputTokens": max_tokens}
@@ -1190,7 +1194,7 @@ def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, d
         # propre délai généreux (DEEPSEEK_DELAI_MAX) — jamais dans la course rapide 60 s
         # partagée avec les modèles gratuits (voir appel_ia). "disabled" donnait une réponse
         # directe rapide mais sans le raisonnement plus poussé demandé pour ce fournisseur.
-        payload["thinking"] = {"type": "enabled"}
+        payload["thinking"] = {"type": "enabled" if reflexion else "disabled"}
     else:
         url = "https://openrouter.ai/api/v1/chat/completions"
         headers = {
@@ -1220,6 +1224,24 @@ def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, d
         raise
 
 
+def _deepseek_officiel_avec_reprises(prompt, max_tokens, json_attendu, delai):
+    """DeepSeek officiel avec reprises sur contenu vide (14/12/2026) : (1) réflexion complète, (2) même réflexion avec plus de jetons de sortie, (3) réponse directe sans réflexion.
+    Toutes restent sur la plateforme DeepSeek ; seule une erreur autre qu'un contenu vide (clé refusée, délai, HTTP) remonte tout de suite et déclenche le repli habituel."""
+    essais = ((max_tokens + 3000, True), (2 * max_tokens + 9000, True), (max_tokens + 3000, False))
+    derniere = None
+    for numero, (jetons, reflexion) in enumerate(essais, 1):
+        try:
+            if reflexion:
+                return _requete_ia(requests.post, "deepseek", DEEPSEEK_MODELES[0], prompt, jetons, json_attendu, delai)
+            return _requete_ia(requests.post, "deepseek", DEEPSEEK_MODELES[0], prompt, jetons, json_attendu, delai, reflexion=False)
+        except ContenuVide as e:
+            derniere = e
+            if numero < len(essais):
+                print(f"   ⚠️ DeepSeek officiel : contenu vide (essai {numero}/{len(essais)}) — nouvel essai "
+                      f"{'avec plus de jetons de sortie' if numero == 1 else 'sans mode réflexion'}.")
+    raise derniere
+
+
 def appel_ia(prompt, max_tokens=2000, json_attendu=False, prioriser_deepseek=True):
     """DeepSeek (payant, solde réel) d'abord, SEUL, avec son raisonnement complet : demandé en
     priorité par l'utilisateur pour un choix de paris plus réfléchi. En cas d'échec (ou de
@@ -1243,10 +1265,9 @@ def appel_ia(prompt, max_tokens=2000, json_attendu=False, prioriser_deepseek=Tru
         # plafond dérivé du budget IA partagé, son propre délai généreux (DEEPSEEK_DELAI_MAX),
         # thinking activé (voir _requete_ia) pour un vrai raisonnement, pas une réponse directe.
         delai = DEEPSEEK_DELAI_MAX
-        futur_deepseek_officiel = _executeur_ia.submit(_requete_ia, requests.post, "deepseek", DEEPSEEK_MODELES[0],
-                                                        prompt, max_tokens + 3000, json_attendu, delai)
+        futur_deepseek_officiel = _executeur_ia.submit(_deepseek_officiel_avec_reprises, prompt, max_tokens, json_attendu, delai)
         try:
-            content = futur_deepseek_officiel.result(timeout=delai + 2)
+            content = futur_deepseek_officiel.result(timeout=3 * delai + 2)
             if not json_attendu or _json_present(content):
                 print(f"   ✓ Réponse via DeepSeek officiel (prioritaire) {DEEPSEEK_MODELES[0]}")
                 return content
