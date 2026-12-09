@@ -93,7 +93,7 @@ on:
           - "oui"
         default: "non"
       vote:
-        description: "16. Vote final (GPT via OpenRouter, comparé au pilote DeepSeek) : aucun (défaut, DeepSeek seul, aucun appel OpenRouter) ou oui"
+        description: "16. Vote final : aucun (défaut, le pilote seul) ou oui = un autre modèle compose aussi les 3 coupons et Python garde le meilleur par profil. Participant selon le pilote : deepseek -> GPT (OpenRouter payant) · groupe-a -> groupe-b (OpenRouter gratuits) · groupe-b -> groupe-a (Gemini + Groq gratuits)"
         type: choice
         options:
           - "aucun"

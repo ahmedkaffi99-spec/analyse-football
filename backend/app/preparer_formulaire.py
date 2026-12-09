@@ -16,6 +16,8 @@ MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash"
 MODELE_DEFAUT = "deepseek"
 NIVEAUX_TECH = ("prudent", "equilibre", "risque")
 VOTE_DEFAUT = "openai/gpt-6.1-sol"
+# Participant au vote final selon le pilote (14/12/2026) : DeepSeek -> GPT (OpenRouter) ; groupe-a (Gemini + Groq gratuits) -> groupe-b (OpenRouter gratuits) ; groupe-b -> groupe-a.
+VOTE_PAR_PILOTE = {"deepseek": VOTE_DEFAUT, "groupe-a": "groupe-b", "groupe-b": "groupe-a"}
 
 
 def _choix(valeur, defaut="defaut"):
@@ -40,8 +42,8 @@ def construire(env):
         matrice = [{"etiquette": modele, "pilote": MODELES[modele], "reutiliser": ""}]
         if modele_2:   # comparaison de deux modèles dans le même lancement (07/11/2026) : l'un après l'autre, le second relit la collecte du premier (mêmes données, un seul appel API)
             matrice.append({"etiquette": modele_2, "pilote": MODELES[modele_2], "reutiliser": "1"})
-        if modele == "deepseek" and not modele_2 and (env.get("VOTE_IN") or "").strip() == "oui":     # vote final : seul le pilote DeepSeek est comparé aux autres modèles ; vote désactivé par défaut (14/12/2026) : le vote appelle GPT via OpenRouter, il faut choisir « oui » pour l'activer
-            vote = (env.get("VOTE_VAR") or "").strip() or VOTE_DEFAUT
+        if not modele_2 and modele in VOTE_PAR_PILOTE and (env.get("VOTE_IN") or "").strip() == "oui":     # vote final (14/12/2026) : le participant dépend du pilote ; désactivé par défaut (il appelle OpenRouter)
+            vote = ((env.get("VOTE_VAR") or "").strip() if modele == "deepseek" else "") or VOTE_PAR_PILOTE[modele]
     sortie = {"matrice": json.dumps(matrice, ensure_ascii=False, separators=(",", ":")), "moteur": moteur,
               "telegram": "true" if telegram else "", "vote": vote, "date_debut": "", "date_fin": "", "ttl": ""}
     if evenement == "workflow_dispatch":

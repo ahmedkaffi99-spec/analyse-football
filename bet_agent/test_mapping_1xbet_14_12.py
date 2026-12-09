@@ -50,3 +50,12 @@ def test_cards_et_yellow_cards_sont_deux_marches_separes():
     assert cd._valeur_stat([{"type": "Red Cards", "value": 1}], "Cards") is None                  # jaunes inconnus : pas de verdict inventé
     assert vr.grader_pick_stat("Total Cartons (tous)", 4.5, "Over", 3.0, 2.0) == "gagne"          # 5 cartons > 4.5
     assert vr.grader_pick_stat("Total Cartons", 4.5, "Over", 2.0, 2.0) == "perdu"                 # 4 jaunes < 4.5
+
+
+def test_ticket_handicap_corners_nomme_l_unite():
+    from bet_agent.formatage_tickets import _libelle_pari_court
+    s = {"match": "Barcelona vs Manchester City", "pick": {
+        "categorie": "Handicap Corners", "selection": "2", "handicap": -3.5,
+        "marche": "Corners - Handicap (-3.5)", "cote": 1.23}}
+    txt = _libelle_pari_court(s)
+    assert "corners" in txt and "+3.5" in txt

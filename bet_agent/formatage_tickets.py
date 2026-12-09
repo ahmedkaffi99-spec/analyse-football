@@ -317,7 +317,12 @@ def _libelle_pari_court(selection_finale):
         return "Les deux équipes marquent : " + ("Oui" if sel_norm in ("yes", "oui") else "Non")
     if categorie.startswith("Handicap") and sel_norm in ("1", "2") and ligne is not None:
         valeur = float(ligne) if sel_norm == "1" else -float(ligne)   # ligne exprimée côté domicile
-        return f"{domicile if sel_norm == '1' else exterieur} {valeur:+g} (handicap)"
+        unite = {"Handicap Corners": "corners", "Handicap Cartons": "cartons jaunes", "Handicap Fautes": "fautes",
+                 "Handicap Tirs": "tirs", "Handicap Tirs Cadrés": "tirs cadrés",
+                 "Handicap Hors-jeux": "hors-jeux"}.get(categorie)
+        # 15/12/2026 : le handicap de corners/cartons/… doit nommer son unité, sinon il se lit comme un handicap de buts.
+        suite = f"handicap de {unite}" if unite else "handicap"
+        return f"{domicile if sel_norm == '1' else exterieur} {valeur:+g} ({suite})"
     return f"{marche_txt} : {sel}"
 
 
@@ -327,7 +332,11 @@ def rediger_ticket_court(selections_finales):
     puis le pari en français et la cote — sans guide, probabilité ni justification."""
     blocs = []
     for i, s in enumerate(selections_finales, start=1):
-        blocs.append(f"{i}. {s['match']}\n    {_libelle_pari_court(s)} @{s['pick']['cote']}")
+        p = s["pick"]
+        # 14/12/2026 : la cote d'un marché complété par Bet365 (tirs, hors-jeux, fautes que le flux 1xBet ne transmet plus) n'est PAS celle de 1xBet : le ticket le dit sur la ligne même.
+        bet365 = "[Bet365]" in str(p.get("marche") or "") or "[Bet365]" in str(p.get("marche_affichage") or "")
+        mention = " ⚠️ cote Bet365, pas 1xBet : à vérifier" if bet365 else ""
+        blocs.append(f"{i}. {s['match']}\n    {_libelle_pari_court(s)} @{p['cote']}{mention}")
     return "\n".join(blocs)
 
 

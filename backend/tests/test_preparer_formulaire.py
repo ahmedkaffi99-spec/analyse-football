@@ -138,7 +138,19 @@ def test_vote_desactive_par_defaut_et_activable_par_le_formulaire():
 def test_groupes_gratuits_proposes_comme_pilote():
     """14/12/2026 : « groupe-a » (Gemini puis Groq) et « groupe-b » (OpenRouter gratuits) sont des pilotes possibles, sans vote."""
     for g in ("groupe-a", "groupe-b"):
-        s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": g, "VOTE_IN": "oui"})
-        assert json.loads(s["matrice"]) == [{"etiquette": g, "pilote": g, "reutiliser": ""}] and s["vote"] == "aucun"
+        s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": g})
+        assert json.loads(s["matrice"]) == [{"etiquette": g, "pilote": g, "reutiliser": ""}] and s["vote"] == "aucun"      # vote désactivé par défaut
     deux = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "groupe-a", "MODELE_2": "groupe-b"})
     assert [m["pilote"] for m in json.loads(deux["matrice"])] == ["groupe-a", "groupe-b"]
+
+
+def test_participant_du_vote_selon_le_pilote():
+    """14/12/2026 : vote = oui -> DeepSeek pilote : GPT participe ; groupe-a pilote : groupe-b participe ; groupe-b pilote : groupe-a participe."""
+    vote = lambda **env: pf.construire({"EVENEMENT": "workflow_dispatch", "VOTE_IN": "oui", **env})["vote"]
+    assert vote(MODELE="deepseek") == "openai/gpt-6.1-sol"
+    assert vote(MODELE="deepseek", VOTE_VAR="autre/modele") == "autre/modele"          # la variable de dépôt ne vaut que pour DeepSeek
+    assert vote(MODELE="groupe-a") == "groupe-b" and vote(MODELE="groupe-b") == "groupe-a"
+    assert vote(MODELE="groupe-a", VOTE_VAR="openai/gpt-6.1-sol") == "groupe-b"      # jamais GPT quand un groupe gratuit pilote
+    assert vote(MODELE="gpt-6.1-sol") == "aucun" and vote(MODELE="deepseek-openrouter") == "aucun"       # pilotes OpenRouter : pas de vote
+    assert vote(MODELE="deepseek", MODELE_2="groupe-a") == "aucun"                      # deux modèles dans le même lancement : pas de vote
+    assert pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "groupe-a", "VOTE_IN": "aucun"})["vote"] == "aucun"
