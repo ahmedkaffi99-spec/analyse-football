@@ -70,3 +70,13 @@ def test_composition_du_vote_utilise_l_appelable_du_groupe(monkeypatch):
     monkeypatch.setattr(ombre.AppelGroupeGratuit, "_appeler", lambda self, prompt, max_tokens: setattr(self, "modele_utilise", "Gemini/gemini-3.7-flash") or "{}")
     res = ombre.composer_ombre({}, [], {}, "", modeles=["groupe-a"], duree_max_s=30)
     assert isinstance(vus[0], ombre.AppelGroupeGratuit) and res[0]["modele"] == "groupe-a (Gemini/gemini-3.7-flash)" and res[0]["cout_usd"] == 0.0
+
+
+def test_une_abstention_du_modele_n_annule_pas_ses_autres_coupons(monkeypatch):
+    """14/12/2026 (run 381, GPT au vote) : un profil en abstention (sans « selections ») faisait planter la lecture et perdait TOUS les coupons du modèle."""
+    sel = [{"match": "A vs B", "pick": {"cote": 1.5}}, {"match": "C vs D", "pick": {"cote": 1.6}}]
+    resultat = {"coupons": {"coupon1": {"selections": sel, "strategie": "s"}, "coupon2": {"abstention": "rien de défendable", "strategie": "s"}}}
+    monkeypatch.setattr(ombre.st, "composer_coupons", lambda *a, **k: resultat)
+    profils = [{"cle": "coupon1", "cote_totale_min": 1.0, "cote_totale_max": 10.0}, {"cle": "coupon2"}]
+    res = ombre.composer_ombre({}, profils, {}, "", modeles=["groupe-b"], duree_max_s=30)
+    assert res[0]["erreur"] is None and [c["profil"] for c in res[0]["coupons"]] == ["coupon1"] and res[0]["coupons"][0]["cote_totale"] == 2.4

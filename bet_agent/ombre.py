@@ -166,6 +166,8 @@ def _composer_un_modele(modele, pool, profils, catalogue, catalogue_texte, cle, 
         if resultat:
             par_cle = {p["cle"]: p for p in profils}
             for cle_p, v in resultat["coupons"].items():
+                if not v.get("selections"):     # abstention du modèle pour ce profil : pas de coupon (14/12/2026 : l'accès direct plantait et faisait perdre TOUS les coupons du modèle)
+                    continue
                 coupons.append(_resume_coupon(cle_p, par_cle[cle_p], v["selections"]))
         if erreur is None and not coupons:   # explication plutôt qu'un silence : dernière erreur d'appel, sinon rejet par Python
             if mesure is not None and mesure.erreurs:
