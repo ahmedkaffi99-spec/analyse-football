@@ -18,6 +18,7 @@ on:
           - ia
           - modeles-openrouter-gratuits
           - test-modeles-gratuits
+          - sonde-bets-1xbet
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -1507,6 +1508,12 @@ jobs:
         if: inputs.verification == 'test-modeles-gratuits'
         working-directory: backend
         run: python -m app.taches tester-modeles-gratuits
+
+      - name: Sonde 1xBet (API-Football) — pourquoi fautes / hors-jeux / tirs n'arrivent plus (pagination, paramètre bet=, autres bookmakers)
+        # Lecture seule, quelques appels : match_recherche = identifiants de fixtures API-Football séparés par des virgules.
+        if: inputs.verification == 'sonde-bets-1xbet'
+        working-directory: bet_agent
+        run: python sonde_bets_1xbet.py
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'

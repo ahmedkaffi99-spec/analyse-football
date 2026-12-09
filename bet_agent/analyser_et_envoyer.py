@@ -255,6 +255,12 @@ OPENROUTER_MODELES_DEFAUT = ("nvidia/nemotron-3.5-super-vl:free,meta/muse-ember-
                              "google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,"
                              "google/gemma-4-26b-a4b-it:free,poolside/laguna-s-2.1:free,openrouter/free")
 # DeepSeek (API officielle) : deepseek-flash = DeepSeek-V4.1-Flash
+# Cartons rouges attendus par match, ajoutés à la moyenne de jaunes pour le marché « Cards » (tous les cartons) de 1xBet. APPROXIMATION (≈ 0,1 rouge par match dans les grands championnats), non mesurée
+# par le projet ; réglable par la variable MU_ROUGES_PAR_MATCH.
+try:
+    MU_ROUGES_PAR_MATCH = max(0.0, float(os.getenv("MU_ROUGES_PAR_MATCH") or "0.10"))
+except ValueError:
+    MU_ROUGES_PAR_MATCH = 0.10
 DEEPSEEK_MODELES = [m.strip() for m in (os.getenv("DEEPSEEK_MODELES") or "deepseek-flash").split(",")
                     if m.strip()]
 IA_EN_PARALLELE = int(os.getenv("IA_EN_PARALLELE", "4"))
@@ -766,8 +772,13 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
             elif est_carton:
                 if mu_cartons is None:
                     continue
-                mu_cible = mu_cartons
-                categorie = "Total Cartons"
+                if nom.startswith("cards"):
+                    # Onglet « Cards » de 1xBet = TOUS les cartons (distinct de « Yellow Cards ») : moyenne des jaunes + moyenne de rouges par match (MU_ROUGES_PAR_MATCH, approximation).
+                    mu_cible = mu_cartons + MU_ROUGES_PAR_MATCH
+                    categorie = "Total Cartons (tous)"
+                else:
+                    mu_cible = mu_cartons
+                    categorie = "Total Cartons"
             elif est_faute:
                 if mu_fautes_equipes is None:
                     continue

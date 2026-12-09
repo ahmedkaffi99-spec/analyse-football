@@ -64,7 +64,7 @@ FAMILLES = (
      "Handicap Corners EXCLU (mesure réelle dédupliquée n=6 : 33 % réel pour 63 % annoncé). "
      "Total Corners : pas d'écart structurel mesuré."),
     ("cartons", "Cartons",
-     ("Total Cartons", "Total Cartons Équipe 1", "Total Cartons Équipe 2", "Handicap Cartons"),
+     ("Total Cartons", "Total Cartons (tous)", "Total Cartons Équipe 1", "Total Cartons Équipe 2", "Handicap Cartons"),
      "Handicap Cartons EXCLU. L'effet arbitre (poids 0,6, backtest 6780 matchs) est appliqué "
      "quand l'arbitre est assigné et a >= 5 matchs d'historique ; sinon aucun ajustement — les "
      "cartons restent un marché très variable."),

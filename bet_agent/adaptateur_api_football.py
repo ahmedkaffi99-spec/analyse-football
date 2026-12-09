@@ -91,6 +91,8 @@ CATEGORIES_ODDSPAPI = {
     # Ajoutés le 14/12/2026 (diagnostic bets-bruts du 14/12 : 1xBet sert ces marchés sur les matchs de Ligue des champions mais ils étaient ignorés par le mapping).
     "Odd Even Full Time": "PAIR_IMPAIR",
     "Corners - Handicap": "CORNERS_HANDICAP",
+    # « Cards » (TOUS les cartons du match) est un onglet DISTINCT de « Yellow Cards » sur 1xBet (capture du 09/12/2026) : catégorie à part, jamais confondue avec les jaunes.
+    "Cards - Over Under Full Time": "CARDS_TOTAL",
 }
 
 # nom de pari API-Football EXACT (voir le test réel du 09/10/2026) -> catégorie canonique.
@@ -123,8 +125,8 @@ MAPPING_API_FOOTBALL = {
     "Away Corners Over/Under": "CORNERS_EQUIPE_EXT",
     "Total ShotOnGoal": "TIRS_CADRES_TOTAL",
     # 14/12/2026 : libellés réellement servis par 1xBet sur les matchs de Ligue des champions (diagnostic bets-bruts-api-football). « Yellow Over/Under » (ci-dessus) n'y est PAS servi,
-    # « Cards Over/Under » l'est : ligne « Over x / Under x » assimilée au total de cartons (écart possible avec les seuls jaunes si 1xBet compte les rouges, à vérifier au règlement).
-    "Cards Over/Under": "CARTONS_TOTAL",
+    # « Cards Over/Under » l'est : c'est l'onglet « Cards » de 1xBet (tous les cartons), DISTINCT de « Yellow Cards » (jaunes seuls) : catégorie CARDS_TOTAL, jugée sur jaunes + rouges.
+    "Cards Over/Under": "CARDS_TOTAL",
     "Odd/Even": "PAIR_IMPAIR",
     "Corners Asian Handicap": "CORNERS_HANDICAP",
 }
@@ -132,7 +134,7 @@ MAPPING_API_FOOTBALL = {
 # Catégories à sélections « Home x / Away y » (handicap miroité, ramené à une ligne référencée au domicile)
 CATEGORIES_HANDICAP = ("HANDICAP_ASIATIQUE", "FAUTES_HANDICAP", "HORS_JEUX_HANDICAP", "CORNERS_HANDICAP")
 # Catégories à sélections « Over x / Under x »
-CATEGORIES_OVER_UNDER = ("BUTS_TOTAL", "BUTS_EQUIPE_DOM", "BUTS_EQUIPE_EXT", "CORNERS_TOTAL", "CARTONS_TOTAL",
+CATEGORIES_OVER_UNDER = ("BUTS_TOTAL", "BUTS_EQUIPE_DOM", "BUTS_EQUIPE_EXT", "CORNERS_TOTAL", "CARTONS_TOTAL", "CARDS_TOTAL",
                          "TIRS_TOTAL", "TIRS_CADRES_TOTAL", "CORNERS_EQUIPE_DOM", "CORNERS_EQUIPE_EXT",
                          "FAUTES_TOTAL", "FAUTES_EQUIPE_DOM", "FAUTES_EQUIPE_EXT",
                          "HORS_JEUX_TOTAL", "HORS_JEUX_EQUIPE_DOM", "HORS_JEUX_EQUIPE_EXT")
