@@ -20,6 +20,7 @@ on:
           - test-modeles-gratuits
           - sonde-bets-1xbet
           - sonde-odds-complets
+          - sonde-fraicheur-cotes
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -1521,6 +1522,12 @@ jobs:
         if: inputs.verification == 'sonde-odds-complets'
         working-directory: bet_agent
         run: python sonde_odds_complets.py
+
+      - name: Sonde fraîcheur des cotes 1xBet (âge réel du champ update d'API-Football)
+        # Lecture seule : match_recherche = identifiants de fixtures API-Football séparés par des virgules.
+        if: inputs.verification == 'sonde-fraicheur-cotes'
+        working-directory: bet_agent
+        run: python sonde_fraicheur_cotes.py
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'
