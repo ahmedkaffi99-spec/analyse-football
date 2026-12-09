@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from profils_smart import COULEURS, NIVEAUX, analyser_intervalle, profils  # noqa: E402,F401
 
 # 14/11/2026 : Gemini et Claude retirés du formulaire (choix de l'utilisateur après la comparaison du 13/11) ; restent DeepSeek (OpenRouter ou API officielle) et GPT-6.1 Sol.
-MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash", "gpt-6.1-sol": "openai/gpt-6.1-sol"}
+MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash", "gpt-6.1-sol": "openai/gpt-6.1-sol",
+           "groupe-a": "groupe-a", "groupe-b": "groupe-b"}   # 14/12/2026 : groupes de modèles GRATUITS (A = Gemini puis Groq, B = OpenRouter gratuits), voir bet_agent/agent_pilote.GROUPES_GRATUITS
 # Modèle par défaut (formulaire et passages planifiés) : DeepSeek via l'API officielle de la plateforme DeepSeek, SANS OpenRouter (demande du 14/12/2026). Les modèles OpenRouter restent choisissables à la main.
 MODELE_DEFAUT = "deepseek"
 NIVEAUX_TECH = ("prudent", "equilibre", "risque")

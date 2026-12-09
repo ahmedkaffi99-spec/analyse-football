@@ -50,12 +50,14 @@ on:
         type: string
         default: ""
       modele:
-        description: "10. Modèle qui pilote le run : deepseek (API officielle de la plateforme DeepSeek, par défaut, sans OpenRouter) · deepseek-openrouter · gpt-6.1-sol (ces deux-là passent par OpenRouter). Aucun repli : un modèle qui échoue fait échouer le run"
+        description: "10. Modèle qui pilote le run : deepseek (API officielle de la plateforme DeepSeek, par défaut, sans OpenRouter) · deepseek-openrouter · gpt-6.1-sol (ces deux-là passent par OpenRouter) · groupe-a (modèles GRATUITS Gemini puis Groq) · groupe-b (modèles GRATUITS OpenRouter). Aucun repli entre groupes : un modèle qui échoue fait échouer le run"
         type: choice
         options:
           - "deepseek"
           - "deepseek-openrouter"
           - "gpt-6.1-sol"
+          - "groupe-a"
+          - "groupe-b"
         default: "deepseek"
       modele_2:
         description: "11. Second modèle à comparer (optionnel) : il tourne APRÈS le premier, sur la MÊME collecte (mêmes données, un seul appel aux API sportives), sans vote. aucun = un seul modèle"
@@ -65,6 +67,8 @@ on:
           - "deepseek"
           - "deepseek-openrouter"
           - "gpt-6.1-sol"
+          - "groupe-a"
+          - "groupe-b"
         default: "aucun"
       un_pari_par_match:
         description: "12. Un seul pari par match dans un coupon : actif (1 par match) ou desactive (jusqu'à 3 paris d'events différents par match)"
