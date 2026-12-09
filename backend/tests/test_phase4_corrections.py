@@ -305,3 +305,12 @@ def test_le_workflow_ne_contient_plus_de_chat_telegram_en_dur():
         assert "1446772592" not in _charger(nom)[1]
     env = _charger("pipeline-quotidien.yml")[0]["jobs"]["run"]["env"]
     assert "vars.TELEGRAM_CHAT_IDS_SUPPLEMENTAIRES" in env["TELEGRAM_CHAT_IDS_SUPPLEMENTAIRES"]
+
+
+def test_nom_marche_enregistre_handicap_avec_equipe_choisie():
+    from app.services.persistance import nom_marche_enregistre
+    m = "Lens vs Bodo/Glimt"
+    assert nom_marche_enregistre({"categorie": "Handicap", "selection": "2", "handicap": -1.0, "marche": "Asian Handicap (-1.0)"}, m) == "Bodo/Glimt +1 (handicap)"
+    assert nom_marche_enregistre({"categorie": "Handicap", "selection": "1", "handicap": 2.0, "marche": "Asian Handicap (2.0)"}, m) == "Lens +2 (handicap)"
+    assert nom_marche_enregistre({"categorie": "Handicap Corners", "selection": "1", "handicap": 1.5, "marche": "x"}, m) == "Lens +1.5 (handicap de corners)"
+    assert nom_marche_enregistre({"categorie": "Total", "selection": "Under", "handicap": 4.5, "marche": "Over Under Full Time (4.5)"}, m) == "Over Under Full Time (4.5)"
