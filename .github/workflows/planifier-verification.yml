@@ -24,7 +24,6 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
-      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY_2 || secrets.API_FOOTBALL_KEY }}   # 15/12/2026 : 2e clé (quota séparé) pour la vérification des résultats ; repli sur la clé principale
       API_FOOTBALL_QUOTA_PAR_MINUTE: ${{ secrets.API_FOOTBALL_QUOTA_PAR_MINUTE }}
       STATS_DETAILLEES_ACTIVE: ${{ secrets.STATS_DETAILLEES_ACTIVE }}
       SAISON_MAX_PLAN_GRATUIT: ${{ secrets.SAISON_MAX_PLAN_GRATUIT }}
@@ -41,6 +40,32 @@ jobs:
       GEMINI_MODELES: ${{ vars.GEMINI_MODELES }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Choisir la clé API-Football (quota non épuisé, compte actif)
+        # 15/12/2026 : deux clés (API_FOOTBALL_KEY_2 = compte gratuit à 100 requêtes/jour). /status ne consomme aucune requête : on garde la 1re clé dont le compte est actif et dont le quota du jour n'est pas épuisé ; sinon la 1re clé disponible.
+        env:
+          CLE_1: ${{ secrets.API_FOOTBALL_KEY }}
+          CLE_2: ${{ secrets.API_FOOTBALL_KEY_2 }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, urllib.request
+          def ok(cle):
+              try:
+                  req = urllib.request.Request("https://v3.football.api-sports.io/status", headers={"x-apisports-key": cle})
+                  d = json.load(urllib.request.urlopen(req, timeout=20))
+                  if d.get("errors"):
+                      return False
+                  r = (d.get("response") or {}).get("requests") or {}
+                  return (r.get("current") or 0) < (r.get("limit_day") or 0)
+              except Exception:
+                  return False
+          cles = [c for c in (os.environ.get("CLE_1"), os.environ.get("CLE_2")) if c]
+          choix = next((c for c in cles if ok(c)), cles[0] if cles else "")
+          print("clé retenue :", "API_FOOTBALL_KEY_2" if choix and choix == os.environ.get("CLE_2") and choix != os.environ.get("CLE_1") else "API_FOOTBALL_KEY")
+          print("::add-mask::" + choix)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("API_FOOTBALL_KEY=" + choix + "\n")
+          PYEOF
 
       - uses: actions/setup-python@v5
         with:
