@@ -327,7 +327,11 @@ def rediger_ticket_court(selections_finales):
     puis le pari en français et la cote — sans guide, probabilité ni justification."""
     blocs = []
     for i, s in enumerate(selections_finales, start=1):
-        blocs.append(f"{i}. {s['match']}\n    {_libelle_pari_court(s)} @{s['pick']['cote']}")
+        p = s["pick"]
+        # 14/12/2026 : la cote d'un marché complété par Bet365 (tirs, hors-jeux, fautes que le flux 1xBet ne transmet plus) n'est PAS celle de 1xBet : le ticket le dit sur la ligne même.
+        bet365 = "[Bet365]" in str(p.get("marche") or "") or "[Bet365]" in str(p.get("marche_affichage") or "")
+        mention = " ⚠️ cote Bet365, pas 1xBet : à vérifier" if bet365 else ""
+        blocs.append(f"{i}. {s['match']}\n    {_libelle_pari_court(s)} @{p['cote']}{mention}")
     return "\n".join(blocs)
 
 
