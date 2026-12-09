@@ -56,16 +56,16 @@ COTE_TOTALE_MIN = 5.0
 SEUIL_PROBA_CATALOGUE = ae.PROBA_MIN_FORTE
 # Garde technique (06/11/2026, seuil de probabilité retiré) : au plus N paris par match, les plus probables d'abord, pour que le catalogue
 # reste lisible par l'IA (sans seuil, il contiendrait aussi toutes les lignes exotiques). 0 ou vide = illimité.
-# 15/12/2026 (demande de l'utilisateur) : un pari à edge NÉGATIF (la cote paie moins que la probabilité calculée) n'entre plus au catalogue. Seuil en % (défaut 0) ;
-# variable EDGE_MIN_JAMBE ; « aucun » désactive le filtre. Exemple du run 386 : double chance 12 @1.20 à -8.4 %.
+# 15/12/2026 : filtre d'edge OPTIONNEL, DÉSACTIVÉ par défaut (l'exclusion des edges négatifs est retirée à la demande de l'utilisateur). Variable EDGE_MIN_JAMBE =
+# seuil en % (ex. 0 ou -3) pour le réactiver.
 def _edge_min():
-    brut = (os.getenv("EDGE_MIN_JAMBE") or "").strip().lower()
-    if brut in ("aucun", "none", "off"):
+    brut = (os.getenv("EDGE_MIN_JAMBE") or "").strip().lower().replace(",", ".")
+    if brut in ("", "aucun", "none", "off"):
         return None
     try:
-        return float(brut.replace(",", ".")) if brut else 0.0
+        return float(brut)
     except ValueError:
-        return 0.0
+        return None
 
 
 CATALOGUE_MAX_PAR_MATCH = int(os.getenv("CATALOGUE_MAX_PAR_MATCH") or 60) or 10**6

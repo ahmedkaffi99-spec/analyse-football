@@ -166,13 +166,13 @@ def _pick(cat, sel, edge, p=70, cote=1.4):
 
 def test_catalogue_exclut_les_paris_a_edge_negatif(monkeypatch):
     import agent_strategie as st
-    monkeypatch.delenv("EDGE_MIN_JAMBE", raising=False)
     pool = {"M": [_pick("Double Chance", "12", -8.4, cote=1.2), _pick("Total", "Under", 1.1), _pick("BTTS", "Yes", 0.0)]}
+    monkeypatch.delenv("EDGE_MIN_JAMBE", raising=False)
+    catalogue, _ = st.construire_catalogue(pool, seuil_proba=0)
+    assert len(catalogue) == 3                                  # désactivé par défaut (15/12/2026)
+    monkeypatch.setenv("EDGE_MIN_JAMBE", "0")
     catalogue, _ = st.construire_catalogue(pool, seuil_proba=0)
     assert {c["pick"]["categorie"] for c in catalogue.values()} == {"Total", "BTTS"}
-    monkeypatch.setenv("EDGE_MIN_JAMBE", "aucun")
-    catalogue, _ = st.construire_catalogue(pool, seuil_proba=0)
-    assert len(catalogue) == 3
 
 
 def test_double_chance_plafonnee_a_un_tiers_du_coupon():
