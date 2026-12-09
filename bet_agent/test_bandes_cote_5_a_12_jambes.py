@@ -63,7 +63,8 @@ def test_moteur_deterministe_respecte_nombre_de_jambes_et_bandes():
             assert r["abstention"]                                  # jamais de coupon forcé hors bande
 
 
-def test_validation_agent_refuse_hors_bande_et_trop_peu_de_jambes():
+def test_validation_agent_refuse_hors_bande_et_trop_peu_de_jambes(monkeypatch):
+    monkeypatch.setitem(pr.PART_MAX_FAMILLE, "resultat", 0)   # ce test vise les bandes de cote, pas le mix de familles
     catalogue, _ = st.construire_catalogue(_pool(), seuil_proba=0)
     ids = {(c["match"], c["pick"]["categorie"], c["pick"]["selection"]): cid for cid, c in catalogue.items()}
     prudent = profils_smart.profils()[0]
