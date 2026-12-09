@@ -29,7 +29,7 @@ def resume(bk):
 def main():
     fid = int((os.getenv("MATCH_RECHERCHE") or "0").split(",")[0])
     code, d = get("odds/bookmakers")
-    connus = {b["id"]: b["name"] for b in d.get("response", [])}
+    connus = {b["id"]: (b.get("name") or "(sans nom)") for b in d.get("response", [])}
     print(f"=== (1) {len(connus)} bookmakers connus de l'API (HTTP {code}) ===")
     print("   " + " | ".join(f"{i}:{n}" for i, n in sorted(connus.items())))
     uns = [f"{i}:{n}" for i, n in connus.items() if "1x" in n.lower() or "xbet" in n.lower()]
