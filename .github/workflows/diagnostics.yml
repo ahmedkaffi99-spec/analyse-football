@@ -17,6 +17,7 @@ on:
           - api-football-stats-detaillees
           - ia
           - modeles-openrouter-gratuits
+          - test-modeles-gratuits
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -1500,6 +1501,12 @@ jobs:
         if: inputs.verification == 'ia'
         working-directory: backend
         run: python -m app.taches tester-ia
+
+      - name: Test réel des modèles gratuits (Groq + Gemini, puis OpenRouter), par groupe
+        # Lecture seule, aucune dépense : une vraie requête par modèle gratuit (prompt JSON minimal), statut, durée, JSON lisible.
+        if: inputs.verification == 'test-modeles-gratuits'
+        working-directory: backend
+        run: python -m app.taches tester-modeles-gratuits
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'
