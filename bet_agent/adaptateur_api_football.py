@@ -301,6 +301,22 @@ def cotes_par_bookmaker(data, bookmakers=None):
     return sortie
 
 
+# 15/12/2026 : le flux 1xBet d'API-Football contient des lignes extrêmes que le site n'affiche pas (ex. corners
+# équipe 2 sous 7.5 @1.24, handicap corners @1.23) : le site ne montre que la fenêtre autour de la ligne
+# centrale. Pour les marchés « échelle » hors buts, une ligne dont le côté court cote moins que ce seuil est
+# hors fenêtre et écartée (seuil réglable par COTE_MIN_COTE_COURT ; 0 = désactivé).
+CATEGORIES_FENETRE_SITE = tuple(c for c in CATEGORIES_OVER_UNDER + CATEGORIES_HANDICAP
+                                if not c.startswith("BUTS_") and c != "HANDICAP_ASIATIQUE")
+COTE_MIN_COTE_COURT = float(os.environ.get("COTE_MIN_COTE_COURT", "1.30") or 0)
+
+
+def hors_fenetre_site(categorie, selections):
+    """True si la ligne est un extrême d'échelle absent du site (côté court sous le seuil, les deux côtés cotés)."""
+    if categorie not in CATEGORIES_FENETRE_SITE or COTE_MIN_COTE_COURT <= 0 or len(selections) < 2:
+        return False
+    return min(selections.values()) < COTE_MIN_COTE_COURT
+
+
 def traduire_en_marches_oddspapi(cotations_brutes):
     """Regroupe les cotations canoniques en marchés au format OddsPapi (marche_id, marche,
     type, handicap, periode, selections) — compatible avec analyser_et_envoyer.py SANS le
@@ -323,7 +339,7 @@ def traduire_en_marches_oddspapi(cotations_brutes):
         selections_valides = {s: cote for s, cote in selections.items() if s not in ambiguës}
         for s in ambiguës:
             marches_ambigus.append({"categorie": categorie, "ligne": ligne, "selection": s})
-        if not selections_valides:
+        if not selections_valides or hors_fenetre_site(categorie, selections_valides):
             continue
         marches.append({
             "marche_id": f"af:{categorie}:{ligne}",  # cotes.marche_id = VARCHAR(32) : "api_football:HANDICAP_ASIATIQUE:-1.25" (37) faisait échouer tout le run

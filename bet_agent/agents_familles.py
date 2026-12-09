@@ -62,11 +62,11 @@ FAMILLES = (
     ("corners", "Corners",
      ("Total Corners", "Handicap Corners", "Corners - Over Under Full Time",
       "Total Corners Équipe 1", "Total Corners Équipe 2", "Corners 1X2", "Corners Double Chance", "Pair/Impair Corners"),
-     "Handicap Corners EXCLU (mesure réelle dédupliquée n=6 : 33 % réel pour 63 % annoncé). "
+     "Handicap Corners AUTORISÉ (plus aucune exclusion depuis le 06/11/2026) ; ancienne mesure dédupliquée n=6 : 33 % réel pour 63 % annoncé, donc à manier avec prudence. "
      "Total Corners : pas d'écart structurel mesuré."),
     ("cartons", "Cartons",
      ("Total Cartons", "Total Cartons (tous)", "Total Cartons Équipe 1", "Total Cartons Équipe 2", "Handicap Cartons"),
-     "Handicap Cartons EXCLU. L'effet arbitre (poids 0,6, backtest 6780 matchs) est appliqué "
+     "Handicap Cartons autorisé (plus exclu). L'effet arbitre (poids 0,6, backtest 6780 matchs) est appliqué "
      "quand l'arbitre est assigné et a >= 5 matchs d'historique ; sinon aucun ajustement — les "
      "cartons restent un marché très variable."),
     ("tirs", "Tirs",

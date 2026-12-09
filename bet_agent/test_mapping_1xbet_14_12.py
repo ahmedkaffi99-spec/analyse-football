@@ -59,3 +59,20 @@ def test_ticket_handicap_corners_nomme_l_unite():
         "marche": "Corners - Handicap (-3.5)", "cote": 1.23}}
     txt = _libelle_pari_court(s)
     assert "corners" in txt and "+3.5" in txt
+
+
+def test_lignes_extremes_hors_fenetre_site_ecartees():
+    from bet_agent.adaptateur_api_football import traduire_en_marches_oddspapi
+    brut = [
+        {"categorie": "CORNERS_EQUIPE_EXT", "selection": "Over", "ligne": 7.5, "cote": 3.9, "marche_id": "1"},
+        {"categorie": "CORNERS_EQUIPE_EXT", "selection": "Under", "ligne": 7.5, "cote": 1.24, "marche_id": "1"},
+        {"categorie": "CORNERS_EQUIPE_EXT", "selection": "Over", "ligne": 4.5, "cote": 1.85, "marche_id": "1"},
+        {"categorie": "CORNERS_EQUIPE_EXT", "selection": "Under", "ligne": 4.5, "cote": 1.9, "marche_id": "1"},
+        {"categorie": "BUTS_TOTAL", "selection": "Over", "ligne": 0.5, "cote": 1.05, "marche_id": "2"},
+        {"categorie": "BUTS_TOTAL", "selection": "Under", "ligne": 0.5, "cote": 9.0, "marche_id": "2"},
+    ]
+    marches, _ = traduire_en_marches_oddspapi(brut)
+    lignes = {(m["marche"], m["handicap"]) for m in marches}
+    assert not any(h == 7.5 for _, h in lignes)
+    assert any(h == 4.5 for _, h in lignes)
+    assert any(h == 0.5 for _, h in lignes)  # les buts ne sont pas touchés
