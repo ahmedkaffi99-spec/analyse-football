@@ -321,7 +321,7 @@ def _libelle_pari_court(selection_finale):
                  "Handicap Tirs": "tirs", "Handicap Tirs Cadrés": "tirs cadrés",
                  "Handicap Hors-jeux": "hors-jeux"}.get(categorie)
         # 15/12/2026 : le handicap de corners/cartons/… doit nommer son unité, sinon il se lit comme un handicap de buts.
-        suite = f"handicap de {unite}" if unite else "handicap"
+        suite = f"handicap de {unite}" if unite else ("handicap asiatique" if categorie == "Handicap Asiatique" else "handicap")
         return f"{domicile if sel_norm == '1' else exterieur} {valeur:+g} ({suite})"
     return f"{marche_txt} : {sel}"
 

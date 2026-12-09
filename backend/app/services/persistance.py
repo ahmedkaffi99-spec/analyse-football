@@ -8,6 +8,27 @@ from sqlalchemy import func, select
 from app.models import Coupon, Cote, Jambe, Match, Run
 
 
+_UNITES_HANDICAP = {"Handicap": "", "Handicap Asiatique": "asiatique", "Handicap Corners": "corners", "Handicap Cartons": "cartons jaunes",
+                    "Handicap Fautes": "fautes", "Handicap Tirs": "tirs", "Handicap Tirs Cadrés": "tirs cadrés", "Handicap Hors-jeux": "hors-jeux"}
+
+
+def nom_marche_enregistre(pick, match):
+    """Nom du marché enregistré en base (15/12/2026). Pour un handicap, la ligne stockée est référencée au DOMICILE (« Asian Handicap (-1.0) » pour « Bodo +1 »), ce qui se lisait
+    comme un handicap de -1 pour l'extérieur : on enregistre ici l'équipe choisie avec SA ligne (« Bodo/Glimt +1 (handicap) »), comme 1xBet l'affiche. Seul l'AFFICHAGE change : la
+    catégorie, la ligne brute (handicap), la sélection et la clé interne pick['marche'] restent intacts."""
+    categorie, sel, ligne = pick.get("categorie"), str(pick.get("selection")), pick.get("handicap")
+    if categorie not in _UNITES_HANDICAP or sel not in ("1", "2") or ligne is None:
+        return pick["marche"]
+    domicile, _, exterieur = (match or "").partition(" vs ")
+    equipe = domicile if sel == "1" else exterieur
+    if not equipe:
+        return pick["marche"]
+    valeur = float(ligne) if sel == "1" else -float(ligne)
+    unite = _UNITES_HANDICAP[categorie]
+    suite = "handicap" if not unite else ("handicap asiatique" if unite == "asiatique" else f"handicap de {unite}")
+    return f"{equipe} {valeur:+g} ({suite})"[:160]
+
+
 def parse_datetime(valeur):
     if not valeur:
         return None
@@ -114,7 +135,7 @@ def enregistrer_coupons(db, run, resultats_profils, index_matchs=None, textes=No
             coupon.jambes.append(Jambe(
                 match=index_matchs.get(fixture_id) or index_matchs.get(s.get("match")),
                 libelle_match=s.get("match") or "?", domicile=s.get("home_nom"),
-                fixture_id_oddspapi=fixture_id, categorie=pick["categorie"], marche=pick["marche"],
+                fixture_id_oddspapi=fixture_id, categorie=pick["categorie"], marche=nom_marche_enregistre(pick, s.get("match")),
                 handicap=pick.get("handicap"), selection=str(pick["selection"]), cote=float(pick["cote"]),
                 proba_modele_pct=pick.get("proba_modele_pct"), edge_pct=pick.get("edge_pct"),
                 proba_modele_seul_pct=pick.get("proba_poisson_pct"), proba_marche_pct=pick.get("proba_marche_pct"),
