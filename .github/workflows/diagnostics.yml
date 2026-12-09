@@ -19,6 +19,7 @@ on:
           - modeles-openrouter-gratuits
           - test-modeles-gratuits
           - sonde-bets-1xbet
+          - sonde-odds-complets
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -1514,6 +1515,12 @@ jobs:
         if: inputs.verification == 'sonde-bets-1xbet'
         working-directory: bet_agent
         run: python sonde_bets_1xbet.py
+
+      - name: Sonde API-Football seule — TOUTES les cotes d'un match, sans filtre ni exclusion (tous bookmakers, tous paris)
+        # Lecture seule : match_recherche = identifiant de fixture API-Football (ex. 1635610 pour Arsenal - Real Madrid).
+        if: inputs.verification == 'sonde-odds-complets'
+        working-directory: bet_agent
+        run: python sonde_odds_complets.py
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'
