@@ -314,3 +314,8 @@ def test_nom_marche_enregistre_handicap_avec_equipe_choisie():
     assert nom_marche_enregistre({"categorie": "Handicap", "selection": "1", "handicap": 2.0, "marche": "Asian Handicap (2.0)"}, m) == "Lens +2 (handicap)"
     assert nom_marche_enregistre({"categorie": "Handicap Corners", "selection": "1", "handicap": 1.5, "marche": "x"}, m) == "Lens +1.5 (handicap de corners)"
     assert nom_marche_enregistre({"categorie": "Total", "selection": "Under", "handicap": 4.5, "marche": "Over Under Full Time (4.5)"}, m) == "Over Under Full Time (4.5)"
+
+
+def test_nom_marche_enregistre_handicap_asiatique_quart():
+    from app.services.persistance import nom_marche_enregistre
+    assert nom_marche_enregistre({"categorie": "Handicap Asiatique", "selection": "2", "handicap": -0.75, "marche": "x"}, "Lens vs Bodo/Glimt") == "Bodo/Glimt +0.75 (handicap asiatique)"

@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from app.models import Coupon, Cote, Jambe, Match, Run
 
 
-_UNITES_HANDICAP = {"Handicap": "", "Handicap Asiatique": "", "Handicap Corners": "corners", "Handicap Cartons": "cartons jaunes",
+_UNITES_HANDICAP = {"Handicap": "", "Handicap Asiatique": "asiatique", "Handicap Corners": "corners", "Handicap Cartons": "cartons jaunes",
                     "Handicap Fautes": "fautes", "Handicap Tirs": "tirs", "Handicap Tirs Cadrés": "tirs cadrés", "Handicap Hors-jeux": "hors-jeux"}
 
 
@@ -25,7 +25,8 @@ def nom_marche_enregistre(pick, match):
         return pick["marche"]
     valeur = float(ligne) if sel == "1" else -float(ligne)
     unite = _UNITES_HANDICAP[categorie]
-    return f"{equipe} {valeur:+g} ({'handicap de ' + unite if unite else 'handicap'})"[:160]
+    suite = "handicap" if not unite else ("handicap asiatique" if unite == "asiatique" else f"handicap de {unite}")
+    return f"{equipe} {valeur:+g} ({suite})"[:160]
 
 
 def parse_datetime(valeur):
