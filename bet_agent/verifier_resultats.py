@@ -52,6 +52,7 @@ from fournisseurs import oddspapi_actif  # noqa: E402
 STAT_API_FOOTBALL_PAR_CATEGORIE = {
     "Total Corners": "Corner Kicks", "Handicap Corners": "Corner Kicks",
     "Total Cartons": "Yellow Cards", "Handicap Cartons": "Yellow Cards",
+    "Total Cartons (tous)": "Cards",        # onglet « Cards » de 1xBet : jaunes + rouges (voir collecte_donnees._valeur_stat)
     "Total Cartons Équipe 1": "Yellow Cards", "Total Cartons Équipe 2": "Yellow Cards",
     "Total Fautes": "Fouls", "Handicap Fautes": "Fouls",
     "Total Tirs": "Total Shots", "Handicap Tirs": "Total Shots",

@@ -35,7 +35,7 @@ def expliquer_marche(categorie, selection_brute, handicap):
     (une seule équipe) — c'est la confusion que le LLM faisait en improvisant ce texte lui-même."""
     sel = (selection_brute or "").lower()
 
-    if categorie in ("Total", "Total Équipe 1", "Total Équipe 2", "Total Corners", "Total Cartons",
+    if categorie in ("Total", "Total Équipe 1", "Total Équipe 2", "Total Corners", "Total Cartons", "Total Cartons (tous)",
                       "Total Cartons Équipe 1", "Total Cartons Équipe 2",
                       "Total Fautes", "Total Tirs", "Total Tirs Cadrés", "Total Hors-jeux"):
         sens = "inférieur" if "under" in sel else "supérieur"
@@ -55,6 +55,8 @@ def expliquer_marche(categorie, selection_brute, handicap):
             # Total 1/Total 2 (demande explicite du 03/10/2026, capture d'écran 1xBet) : cartons
             # JAUNES d'UNE SEULE équipe, jamais le total du match — même distinction Équipe 1/2
             # que pour les buts ci-dessus.
+            # « Cards » (onglet distinct de « Yellow Cards » sur 1xBet, capture du 09/12/2026) : TOUS les cartons du match, jaunes + rouges.
+            "Total Cartons (tous)": ("le nombre TOTAL de cartons du match (jaunes + rouges)", "onglet Cards / Total (PAS l'onglet Yellow Cards)"),
             "Total Cartons Équipe 1": ("le nombre de cartons JAUNES reçus par l'ÉQUIPE 1 (domicile) SEULE — "
                                         "pas le match entier", "onglet Yellow Cards / Total 1"),
             "Total Cartons Équipe 2": ("le nombre de cartons JAUNES reçus par l'ÉQUIPE 2 (extérieure) SEULE — "

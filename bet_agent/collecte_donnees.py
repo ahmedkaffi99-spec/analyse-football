@@ -156,7 +156,7 @@ MARCHES_API_FOOTBALL_VALIDES = {
     "Corners - Over Under Team 1", "Corners - Over Under Team 2",
     "Shots On Target - Over Under Full Time",
     # 14/12/2026 (« tous les marchés, aucune diversité perdue ») : pair/impair, handicaps de corners, de fautes et de hors-jeux (ces deux derniers étaient exclus depuis le 22/10/2026).
-    "Odd Even Full Time", "Corners - Handicap", "Fouls - Handicap", "Offsides - Handicap",
+    "Odd Even Full Time", "Corners - Handicap", "Fouls - Handicap", "Offsides - Handicap", "Cards - Over Under Full Time",
 }
 
 _appels_odds_api_football_consommes = 0  # compteur réel, jamais estimé — voir rapport de run
@@ -717,6 +717,9 @@ def _valeur_stat(bloc_stats, type_cherche):
     """bloc_stats = liste [{'type': 'Corner Kicks', 'value': 5}, ...] pour UNE équipe d'un
     match. API-Football renvoie parfois value=None (stat non suivie pour ce match/cette
     ligue) ou une chaîne avec '%' (Ball Possession, Passes %) — on nettoie dans les deux cas."""
+    if type_cherche == "Cards":     # tous les cartons = jaunes + rouges (14/12/2026) ; un rouge « None » (non suivi / zéro) compte 0 si les jaunes sont connus
+        jaunes = _valeur_stat(bloc_stats, "Yellow Cards")
+        return None if jaunes is None else jaunes + (_valeur_stat(bloc_stats, "Red Cards") or 0.0)
     for item in bloc_stats or []:
         if item.get("type") == type_cherche:
             valeur = item.get("value")
