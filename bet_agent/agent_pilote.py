@@ -894,8 +894,8 @@ def executer(mission=None, telegram=True, profils=None, ignorer_diversite_croise
         etat["strategies"][profil["cle"]] = str(strategie or "")[:400]
         selections = resultat_profil.get("selections") or []
         # Abstention assouplie (15/12/2026) : une PREMIÈRE abstention n'est pas acceptée ; les règles du profil sont assouplies (au plus 2 jambes de cote >= 1.6, bande de cote totale élargie
-        # de -15 % / +20 %) et l'IA recompose une fois. Une seconde abstention est acceptée telle quelle. Le coupon assoupli le dit sur Telegram. SOUPLESSE_ABSTENTION=non désactive.
-        if not selections and not profil.get("souple") and (os.getenv("SOUPLESSE_ABSTENTION") or "oui").strip().lower() not in ("non", "0", "false", "no"):
+        # de -15 % / +20 %) et l'IA recompose une fois. Une seconde abstention est acceptée telle quelle. Le profil Gainer (niveau « risque ») est EXCLU de l'assouplissement (15/12/2026 : il n'en tire aucun bénéfice mesurable). Le coupon assoupli le dit sur Telegram. SOUPLESSE_ABSTENTION=non désactive.
+        if not selections and not profil.get("souple") and profil.get("niveau_risque") != "risque" and (os.getenv("SOUPLESSE_ABSTENTION") or "oui").strip().lower() not in ("non", "0", "false", "no"):
             souple = dict(profil, souple=True, max_jambes_cote_haute=2)
             if profil.get("cote_totale_min"):
                 souple["cote_totale_min"] = round(profil["cote_totale_min"] * 0.85, 2)

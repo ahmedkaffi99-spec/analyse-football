@@ -1106,3 +1106,15 @@ class TestAllegementDesAppels0811(unittest.TestCase):
             self.assertEqual(pilote._effort_openrouter(), "high")
         with mock.patch.object(pilote, "EFFORT", "medium"):
             self.assertEqual(pilote._effort_openrouter(), "medium")
+
+
+class TestAssouplissementExclutGainer(TestMinimumDeJambesAdaptatifEtAbstentionSansTelegram):
+    def test_gainer_n_est_pas_assoupli_une_abstention_est_acceptee_d_emblee(self):
+        """15/12/2026 : le niveau « risque » (Gainer) est exclu de l'assouplissement : sa première abstention est acceptée."""
+        profil = {"cle": "jour", "nom": "G", "niveau_risque": "risque", "cote_min": 0.0, "cote_max": 1000.0, "nb_jambes_min": 2, "nb_jambes": 5}
+        reponses = [_msg_outil("collecter_donnees", {}), _msg_outil("voir_catalogue", {}),
+                    _msg_outil("proposer_coupon", {"strategie": "rien", "jambes": []}),
+                    _msg_outil("envoyer_telegram", {})]
+        resultat, _ = self._executer(self._pool(3), reponses, profil)
+        self.assertEqual(len(resultat["resultats_profils"]), 1)
+        self.assertEqual(resultat["resultats_profils"][0]["selections"], [])
