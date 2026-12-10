@@ -86,7 +86,7 @@ on:
         type: string
         default: "5-10 / 11-15 / 16-25"
       toutes_familles:
-        description: "15. Couvrir toutes les familles de marchés du catalogue dans chaque coupon (ou le maximum faisable avec un pari par match) : non (défaut) ou oui"
+        description: "15. Diversité des familles de marchés : oui = l'IA essaie de couvrir le plus de familles possible dans chaque coupon (souhait NON bloquant : jamais au détriment de la bande de cote ni de la fiabilité) ; non (défaut) = aucune consigne particulière"
         type: choice
         options:
           - "non"

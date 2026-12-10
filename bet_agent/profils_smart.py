@@ -19,6 +19,10 @@ BANDES_DEFAUT = {"prudent": (5.0, 10.0), "equilibre": (11.0, 15.0), "risque": (1
 # 14/11/2026 (« au lieu de cote haute, choisis plus de matchs ») : pour atteindre sa bande de cote, chaque profil combine PLUS de matchs à cote modérée plutôt que peu de jambes à cote haute.
 # Minimum de jambes par défaut : prudent 6, équilibré 7, gainer 8 (maximum 12). Le champ « jambes » du formulaire (ex. « 5-12 ») remplace ces minimums pour les trois profils.
 JAMBES_MIN_PAR_NIVEAU = {"prudent": 6, "equilibre": 7, "risque": 8}
+# 15/12/2026 : maximum de jambes par niveau (coupons gagnés par taille : 7-8 jambes 20 %, 9-10 jambes 8 %, 11+ jambes 0 sur 23). Remplacé par le champ « jambes » du formulaire si saisi.
+JAMBES_MAX_PAR_NIVEAU = {"prudent": 8, "equilibre": 8, "risque": 10}
+# Nombre maximal de jambes de cote >= 1.6 par coupon (Prudent et Équilibré ; pas de limite pour Gainer).
+MAX_JAMBES_COTE_HAUTE = {"prudent": 1, "equilibre": 1}
 
 
 def bande_cote(niveau):
@@ -83,7 +87,8 @@ def profils(un_pari_par_match=True, contraintes=True, jambes=None, bandes=None, 
             "cle": cle, "nom": f"{COULEURS[i]} {libelle}", "niveau_risque": niveau, "consigne": consigne,
             # 5 à 12 jambes (vérifié par Python dans valider) et bande de cote totale espacée des autres profils.
             "nb_jambes_min": (jambes[0] if jambes else JAMBES_MIN_PAR_NIVEAU.get(niveau, NB_JAMBES_MIN_COUPON)) if contraintes else 2,
-            "nb_jambes": jambes_max if contraintes else 99,
+            "nb_jambes": (jambes[1] if jambes else JAMBES_MAX_PAR_NIVEAU.get(niveau, NB_JAMBES_MAX_COUPON)) if contraintes else 99,
+            **({"max_jambes_cote_haute": MAX_JAMBES_COTE_HAUTE[niveau], "cote_haute_seuil": 1.6} if contraintes and niveau in MAX_JAMBES_COTE_HAUTE else {}),
             **({"cote_totale_min": (bandes or {}).get(niveau, bande_cote(niveau))[0], "cote_totale_max": (bandes or {}).get(niveau, bande_cote(niveau))[1]} if contraintes else {}),
             **({"max_coupons_par_match": plafond_match} if contraintes and plafond_match else {}),
             "jambes_max_par_match": 1 if un_pari_par_match else 3,

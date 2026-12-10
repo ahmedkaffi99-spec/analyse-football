@@ -73,7 +73,7 @@ def _evaluer_marches_toutes_via_combiner_proba(marches, mu_home, mu_away, poids_
         if p_marche is None:
             continue
         p_modele = c["proba_modele_pct"] / 100
-        p = combiner_proba(p_modele, p_marche, poids_marche)
+        p = combiner_proba(p_modele, p_marche, poids_marche) * ae.DECOTE_PAR_CATEGORIE.get(c["categorie"], 1.0)   # 15/12/2026 : décote des familles surestimées
         edge = ae.calc_edge(p, c["cote"])
         c.update(proba_modele_pct=round(p * 100, 1), edge_pct=round(edge, 1) if edge is not None else None,
                  proba_poisson_pct=round(p_modele * 100, 1), proba_marche_pct=round(p_marche * 100, 1))
@@ -83,7 +83,7 @@ def _evaluer_marches_toutes_via_combiner_proba(marches, mu_home, mu_away, poids_
 
 class TestNonRegressionVersLaReference:
     def test_combiner_proba_reproduit_evaluer_marches_toutes_sur_les_40_cas(self):
-        assert ae.POIDS_MARCHE == 0.65, "la référence a changé — ce test compare à une valeur obsolète"
+        assert ae.POIDS_MARCHE == 0.80, "la référence a changé — ce test compare à une valeur obsolète"   # 15/12/2026 : 0.65 -> 0.80
         total_candidats = 0
         for marches, _resultat in CAS_SYNTHETIQUES_DEMO:
             mu_home, mu_away, _, _, _ = ae.estimer_expected_goals_depuis_marches(marches)
