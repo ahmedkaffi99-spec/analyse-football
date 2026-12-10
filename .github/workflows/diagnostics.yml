@@ -72,6 +72,10 @@ on:
         description: "'cotes-match' uniquement : fragments séparés par une virgule, TOUS requis (ex: \"Newcastle,Aston Villa\") — un seul fragment risque de matcher une équipe réserve/féminine homonyme"
         type: string
         default: ""
+      mots_marches:
+        description: "'sonde-cartons-bookmakers' uniquement : mots du nom des marchés à afficher, séparés par des virgules (défaut : card,yellow,booking ; ex. foul,offside,shot)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -1554,6 +1558,7 @@ jobs:
         working-directory: bet_agent
         env:
           DATE_DEBUT: ${{ inputs.date_debut }}
+          MOTS_MARCHES: ${{ inputs.mots_marches }}
         run: python sonde_cartons_bookmakers.py
 
       - name: Modèles gratuits OpenRouter

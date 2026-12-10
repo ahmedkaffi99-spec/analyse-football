@@ -7,7 +7,7 @@ import requests
 
 BASE = "https://v3.football.api-sports.io"
 H = {"x-apisports-key": os.getenv("API_FOOTBALL_KEY") or ""}
-MOTS = ("card", "yellow", "booking")
+MOTS = tuple(x.strip().lower() for x in (os.getenv("MOTS_MARCHES") or "card,yellow,booking").split(",") if x.strip())   # MOTS_MARCHES : ex. « foul,offside,shot » pour les autres statistiques
 
 
 def get(chemin, **params):
@@ -62,7 +62,7 @@ def main():
                 bookmakers[bk.get("id")] = bk
         print(f"=== fixture {fid} : {len(bookmakers)} bookmaker(s) renvoyé(s) : " + ", ".join(f"{b.get('name')}({i})" for i, b in sorted(bookmakers.items(), key=lambda x: str(x[0]))))
         for i, bk in sorted(bookmakers.items(), key=lambda x: str(x[0])):
-            marches = [b for b in bk.get("bets", []) if any(m in (b.get("name") or "").lower() for m in MOTS)]
+            marches = [b for b in bk.get("bets", []) if any(m in (b.get("name") or "").lower() for m in MOTS) and "player" not in (b.get("name") or "").lower()]
             if not marches:
                 continue
             print(f"--- {bk.get('name')} (id {i})")
