@@ -22,6 +22,7 @@ on:
           - sonde-odds-complets
           - sonde-fraicheur-cotes
           - sonde-cartons
+          - sonde-cards-brut
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -1537,6 +1538,14 @@ jobs:
         env:
           DATE_DEBUT: ${{ inputs.date_debut }}
         run: python sonde_cartons.py
+
+      - name: Sonde cotes brutes de l'onglet Cards (1xBet, API-Football)
+        # Lecture seule : match_recherche = fragments de noms séparés par des virgules ; date_debut = jour des matchs.
+        if: inputs.verification == 'sonde-cards-brut'
+        working-directory: bet_agent
+        env:
+          DATE_DEBUT: ${{ inputs.date_debut }}
+        run: python sonde_cards_brut.py
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'
