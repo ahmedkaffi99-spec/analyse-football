@@ -326,3 +326,8 @@ def test_commande_envoyer_accepte_l_option_coupons():
     import inspect
     from app import taches
     assert '"--coupons"' in inspect.getsource(taches)
+
+
+def test_handicap_zero_sans_signe_negatif():
+    from app.services.persistance import nom_marche_enregistre
+    assert nom_marche_enregistre({"categorie": "Handicap", "selection": "2", "handicap": 0.0, "marche": "x"}, "Arezzo vs Cesena") == "Cesena +0 (handicap)"
