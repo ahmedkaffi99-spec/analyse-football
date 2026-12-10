@@ -623,6 +623,7 @@ class TestAgentsFamillesBranchesDansLePilote(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def test_voir_catalogue_applique_les_vetos_des_agents_de_famille(self):
+        self.enterContext(mock.patch.dict(os.environ, {"EDGE_MAX_JAMBE": "aucun"}))   # 15/12/2026 : ce test vise les vetos, pas le filtre d'edge maximal
         pool = {
             "M1 vs A1": [{"match": "M1 vs A1", "pick": _pick("Total", "Total (2.5)", "Over", 1.8)}],
             "M2 vs A2": [{"match": "M2 vs A2", "pick": dict(_pick("Total", "Total (2.5)", "Under", 1.8),

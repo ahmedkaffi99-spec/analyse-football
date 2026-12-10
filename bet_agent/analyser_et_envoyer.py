@@ -459,7 +459,24 @@ from formatage_tickets import (  # noqa: E402,F401
 # l'audit) — mettre POIDS_MARCHE_OVERRIDE=0 annule l'influence du marché (probabilité
 # purement modèle), sans retirer ni le code ni les cotes déjà collectées.
 # ------------------------------------------------------------
-POIDS_MARCHE = float(os.getenv("POIDS_MARCHE_OVERRIDE") or 0.65)
+# 15/12/2026 : 0.65 -> 0.80. Mesure sur 1 064 jambes jugées des coupons envoyés : le modèle de Poisson seul annonce 79,4 % pour 69,1 % réels (Brier 0,2183), le marché sans marge 66,7 % (Brier 0,2029) ;
+# le mélange à 80 % de marché a le meilleur score (0,2021, contre 0,2027 à 65 % et 0,2045 à 50 %). Les paris à fort « edge » (modèle >> marché) réussissaient 53 % pour 65 % annoncés.
+POIDS_MARCHE = float(os.getenv("POIDS_MARCHE_OVERRIDE") or 0.80)
+
+# 15/12/2026 : décote de la probabilité des familles dont la probabilité annoncée dépassait nettement le réel (Total Tirs 68 % annoncés pour 48 % réels, Win To Nil 65 -> 50 %, cartons
+# 68 -> 60 %). Ces marchés RESTENT utilisables (aucune exclusion) mais n'entrent que s'ils restent attractifs une fois décotés. Variable DECOTE_PROBA_JSON (ex. {"Total Tirs": 0.7}) pour changer.
+def _decotes():
+    brut = (os.getenv("DECOTE_PROBA_JSON") or "").strip()
+    if brut:
+        try:
+            return {str(k): float(v) for k, v in json.loads(brut).items()}
+        except (ValueError, TypeError, AttributeError):
+            pass
+    return {"Total Tirs": 0.75, "Total Tirs Cadrés": 0.80, "Win To Nil Équipe 1": 0.80, "Win To Nil Équipe 2": 0.80,
+            "Total Cartons": 0.90, "Total Cartons (tous)": 0.90, "Total Cartons Équipe 1": 0.90, "Total Cartons Équipe 2": 0.90}
+
+
+DECOTE_PAR_CATEGORIE = _decotes()
 # Fourchette de cote PAR JAMBE (demande explicite du 20/10/2026 : "les cotes min 1.2 et max 1.8").
 # Le plancher avait été retiré le matin même (coupon à 10 jambes entre 1.12 et 1.23, edges
 # négatifs) puis rétabli à 1.2, avec un plafond à 1.8. Modifiables sans code dans l'environnement
@@ -599,6 +616,7 @@ def evaluer_marches_toutes(marches, mu_home, mu_away, mu_corners=None, mu_carton
             continue
         p_modele = c["proba_modele_pct"] / 100
         p = (1 - POIDS_MARCHE) * p_modele + POIDS_MARCHE * p_marche
+        p *= DECOTE_PAR_CATEGORIE.get(c["categorie"], 1.0)
         edge = calc_edge(p, c["cote"])
         c.update(proba_modele_pct=round(p * 100, 1), edge_pct=round(edge, 1) if edge is not None else None,
                  proba_poisson_pct=round(p_modele * 100, 1), proba_marche_pct=round(p_marche * 100, 1))

@@ -68,6 +68,18 @@ def _edge_min():
         return None
 
 
+# 15/12/2026 : un edge ÉLEVÉ est un piège (jambes à edge >= 8 % : 53 % de réussite pour 65 % annoncés ; edge négatif : 74,7 % pour 74,5 %, bien calibré). Au catalogue, un pari
+# dont l'edge dépasse EDGE_MAX_JAMBE % (défaut 8) est écarté ; « aucun » désactive.
+def _edge_max():
+    brut = (os.getenv("EDGE_MAX_JAMBE") or "").strip().lower().replace(",", ".")
+    if brut in ("aucun", "none", "off", "0"):
+        return None
+    try:
+        return float(brut) if brut else 8.0
+    except ValueError:
+        return 8.0
+
+
 CATALOGUE_MAX_PAR_MATCH = int(os.getenv("CATALOGUE_MAX_PAR_MATCH") or 60) or 10**6
 # Garde-fou contre les cotes individuelles quasi nulles (ex. 1.02). Aucune cote totale cible ni plafond.
 try:
@@ -179,11 +191,13 @@ def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozen
     catalogue, lignes, numero = {}, [], 0
     exclues = categories_exclues()
     edge_min = _edge_min()
+    edge_max = _edge_max()
     for match, candidats in pool.items():
         retenus = _plafonner_par_famille(sorted(
             (c for c in candidats if c["pick"].get("proba_modele_pct") is not None
              and c["pick"]["proba_modele_pct"] >= seuil_proba
              and (edge_min is None or (c["pick"].get("edge_pct") is not None and c["pick"]["edge_pct"] >= edge_min))
+             and (edge_max is None or c["pick"].get("edge_pct") is None or c["pick"]["edge_pct"] <= edge_max)
              and cote_jambe_admissible(c["pick"].get("cote"))
              and c["pick"].get("categorie") not in exclues),
             key=lambda c: c["pick"]["proba_modele_pct"], reverse=True), CATALOGUE_MAX_PAR_MATCH)
@@ -600,6 +614,13 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
         if plafond_under and nb_under > plafond_under:
             erreurs.append(f"{nb_under} paris « moins de buts d'une équipe » : maximum {plafond_under} par coupon — remplace-en pour garder {plafond_under} au plus, "
                            "avec d'autres types de paris (handicap, double chance, total du match, buts de l'autre équipe...)")
+        # Jambes à cote haute (15/12/2026) : cote >= 1.6 -> 50 % de réussite pour 62 % annoncés ; au plus N par coupon pour les profils Prudent et Équilibré.
+        max_haute = profil.get("max_jambes_cote_haute")
+        seuil_haute = profil.get("cote_haute_seuil", 1.6)
+        if max_haute is not None:
+            nb_haute = sum(1 for sel in selections if (sel["pick"].get("cote") or 0) >= seuil_haute)
+            if nb_haute > max_haute:
+                erreurs.append(f"{nb_haute} paris de cote >= {seuil_haute:g} : maximum {max_haute} par coupon pour ce profil (ces cotes réussissent bien moins que prévu) — remplace-les par des paris plus sûrs")
         # Mix de marchés (14/12/2026) : les agents choisissaient presque uniquement Handicap et Total buts ; plafond par famille (voir moteur/profils_risque.py).
         # Règle levée quand le catalogue n'offre pas assez de matchs avec une autre famille (jamais de coupon impossible).
         for fam, nombre, plafond_f in pr_communes.familles_en_exces(

@@ -195,3 +195,24 @@ def test_plafond_de_coupons_par_match_sur_la_journee():
     catalogue, _ = st.construire_catalogue(pool, seuil_proba=0, paris_exclus=exclus)
     assert {c["match"] for c in catalogue.values()} == {"PSV vs Atletico"}
     assert pc.match_sature("Lens vs Bodo", exclus) and not pc.match_sature("PSV vs Atletico", exclus)
+
+
+def test_edge_eleve_ecarte_du_catalogue_et_decote_des_familles_surestimees(monkeypatch):
+    import agent_strategie as st
+    import analyser_et_envoyer as ae
+    monkeypatch.delenv("EDGE_MAX_JAMBE", raising=False)
+    pool = {"M": [dict(_pick("Total", "Under", 12.0), match="M"), dict(_pick("BTTS", "Yes", 3.0), match="M")]}
+    catalogue, _ = st.construire_catalogue(pool, seuil_proba=0)
+    assert {c["pick"]["categorie"] for c in catalogue.values()} == {"BTTS"}            # edge 12 % > 8 % : écarté
+    assert ae.POIDS_MARCHE == 0.80
+    assert ae.DECOTE_PAR_CATEGORIE["Total Tirs"] < 1 and ae.DECOTE_PAR_CATEGORIE["Total Cartons (tous)"] < 1
+
+
+def test_profils_prudent_equilibre_limites_en_jambes_et_en_cotes_hautes():
+    import profils_smart
+    from moteur import profils_risque as pr
+    prudent, equilibre, gainer = profils_smart.profils()
+    assert (prudent["nb_jambes"], equilibre["nb_jambes"], gainer["nb_jambes"]) == (8, 8, 10)
+    assert prudent["max_jambes_cote_haute"] == equilibre["max_jambes_cote_haute"] == 1 and "max_jambes_cote_haute" not in gainer
+    deux_hautes = [{"match": "A", "cote": 1.7}, {"match": "B", "cote": 1.65}, {"match": "C", "cote": 1.3}]
+    assert pr.cote_haute_en_exces(deux_hautes, prudent) and not pr.cote_haute_en_exces(deux_hautes, gainer)

@@ -137,10 +137,19 @@ def plafond_under_equipe(profil=None):
     return (profil or {}).get("max_under_equipe", MAX_JAMBES_UNDER_EQUIPE)
 
 
+def nb_cote_haute(jambes, seuil=1.6):
+    return sum(1 for j in jambes if (j.get("cote") or 0) >= seuil)
+
+
+def cote_haute_en_exces(jambes, profil=None):
+    maximum = (profil or {}).get("max_jambes_cote_haute")
+    return maximum is not None and nb_cote_haute(jambes, (profil or {}).get("cote_haute_seuil", 1.6)) > maximum
+
+
 def combo_admissible(jambes, profil=None):
     """Règles de construction d'un coupon appliquées jambe après jambe par les moteurs : diversité famille/sens ET plafond de « moins de buts d'une équipe » (14/11/2026)."""
     plafond = plafond_under_equipe(profil)
-    return diversite_ok(jambes) and not (plafond and nb_under_equipe(jambes) > plafond) and not familles_en_exces(jambes, profil)
+    return diversite_ok(jambes) and not (plafond and nb_under_equipe(jambes) > plafond) and not familles_en_exces(jambes, profil) and not cote_haute_en_exces(jambes, profil)
 
 
 def nb_paires_correlees(jambes):
@@ -229,6 +238,8 @@ def regles_coupon(jambes, niveau=None, profil=None):
         problemes.append("trop de jambes de la même famille et du même sens")
     for f, k, plafond_f in familles_en_exces(jambes, profil):
         problemes.append(f"{k} jambes de la famille « {f} » : maximum {plafond_f} sur {len(jambes)} (varie avec Double Chance, corners, BTTS, buts d'une équipe, etc.)")
+    if cote_haute_en_exces(jambes, profil):
+        problemes.append(f"{nb_cote_haute(jambes, profil.get('cote_haute_seuil', 1.6))} jambes de cote >= {profil.get('cote_haute_seuil', 1.6):g} : maximum {profil['max_jambes_cote_haute']} pour ce profil")
     plafond_under = plafond_under_equipe(profil)
     if plafond_under and nb_under_equipe(jambes) > plafond_under:
         problemes.append(f"{nb_under_equipe(jambes)} jambes « moins de buts d'une équipe » : maximum {plafond_under} par coupon (complète avec d'autres types de paris)")
