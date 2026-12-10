@@ -27,8 +27,25 @@ def lignes(values):
     return tab
 
 
+def trouver_ids():
+    """Identifiants (chiffres) tels quels ; fragments de noms : cherchés parmi les matchs du jour DATE_DEBUT (AAAA-MM-JJ, défaut aujourd'hui UTC), un nom d'équipe réserve/féminine/jeune est ignoré."""
+    from datetime import datetime, timezone
+    morceaux = [x.strip() for x in (os.getenv("MATCH_RECHERCHE") or "").split(",") if x.strip()]
+    ids = [int(x) for x in morceaux if x.isdigit()]
+    fragments = [x.lower() for x in morceaux if not x.isdigit()]
+    if fragments:
+        jour = (os.getenv("DATE_DEBUT") or "").strip() or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        for fx in get("fixtures", date=jour).get("response") or []:
+            t = fx.get("teams") or {}
+            nom = f"{(t.get('home') or {}).get('name')} vs {(t.get('away') or {}).get('name')}"
+            if any(f in nom.lower() for f in fragments) and not any(m in nom for m in (" U1", " U2", " W ", " W", "Reserve", "II")):
+                print(f"match retenu : {nom} (fixture {fx['fixture']['id']})")
+                ids.append(fx["fixture"]["id"])
+    return ids
+
+
 def main():
-    ids = [int(x) for x in (os.getenv("MATCH_RECHERCHE") or "").split(",") if x.strip().isdigit()]
+    ids = trouver_ids()
     for fid in ids:
         page, total, reponses = 1, 1, []
         while page <= total and page <= 5:
