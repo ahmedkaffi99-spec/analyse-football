@@ -274,9 +274,9 @@ def construire_prompt(pool, profils, catalogue_texte):
            "cartons, fautes, tirs et hors-jeux sont chacun un event distinct. Donc par match : au plus UN pari de jeu "
            "principal + UN pari de corners + UN de cartons + UN de fautes + UN de tirs + UN de hors-jeux."
            if p.get("un_seul_pari_par_event") else "")
-        + (" FAMILLES OBLIGATOIRES POUR CE PROFIL (vérifié par Python) : le coupon doit contenir AU MOINS UN pari "
-           "de CHAQUE famille de marchés présente dans le catalogue (voir familles_a_couvrir dans voir_catalogue), "
-           "sur des matchs différents." if p.get("familles_obligatoires") else "")
+        + (" DIVERSITÉ DES FAMILLES (souhaitée, NON bloquante) : essaie de couvrir le plus de familles de marchés possible parmi celles du catalogue (voir familles_a_couvrir dans "
+           "voir_catalogue), sur des matchs différents, SANS jamais sacrifier la bande de cote ni la fiabilité des paris : si toutes les familles ne tiennent pas dans la bande de cote "
+           "du profil, couvre-en moins et garde les paris les plus sûrs. Python ne refuse pas un coupon pour des familles manquantes." if p.get("familles_obligatoires") else "")
         + (" PROFIL RISQUÉ INTENTIONNEL (demande explicite \"cote élevée = gain élevé\") : parmi les paris déjà "
            "filtrés par Python (probabilité >= 60%, jamais en dessous), choisis ceux à la cote individuelle la "
            "PLUS ÉLEVÉE disponible plutôt que les plus sûrs — contrairement aux autres profils, qui visent la "
@@ -698,7 +698,11 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
             erreurs.append(f"cote totale {cote:.2f} trop haute (maximum {plafond:g} pour ce profil) — "
                            "retire un pari ou remplace par des cotes plus basses")
         if selections and profil.get("familles_obligatoires"):
-            erreurs.extend(_familles_manquantes(selections, catalogue))
+            # 15/12/2026 (demande de l'utilisateur : « pour la diversité seulement, pas obligatoire ») : la couverture des familles est un SOUHAIT, plus une règle. Un coupon sans toutes les
+            # familles n'est plus refusé (c'était la cause de deux abstentions au run 388 : la cote minimale des 7 familles dépassait les bandes Prudent et Équilibré) ; l'écart est seulement noté.
+            manquantes = _familles_manquantes(selections, catalogue)
+            if manquantes:
+                calculs.append(f"{cle} : diversité des familles incomplète (non bloquant) — " + manquantes[0])
         empreinte = signature(selections)
         if empreinte and empreinte in signatures:
             erreurs.append("identique à un autre coupon")
