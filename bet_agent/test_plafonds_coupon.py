@@ -181,3 +181,17 @@ def test_double_chance_plafonnee_a_un_tiers_du_coupon():
     autres = [{"match": f"A{i}", "categorie": c, "selection": s} for i, (c, s) in enumerate([("Corners", "Under"), ("BTTS", "Yes"), ("Handicap", "1"), ("Cartons", "Over")])]
     assert pr.familles_en_exces([dc(0), dc(1), dc(2), dc(3)] + autres)           # 4 sur 8 > plafond de 2
     assert not pr.familles_en_exces([dc(0), dc(1)] + autres)                     # 2 sur 6 : accepté
+
+
+def test_plafond_de_coupons_par_match_sur_la_journee():
+    import agent_strategie as st
+    import plafonds_coupon as pc
+    pool = {"Lens vs Bodo": [_pick("Double Chance", "2X", 2.0)], "PSV vs Atletico": [_pick("Total", "Under", 2.0)]}
+    for liste in pool.values():
+        for c in liste:
+            c["match"] = "x"
+    pool = {"Lens vs Bodo": [dict(_pick("Double Chance", "2X", 2.0), match="Lens vs Bodo")], "PSV vs Atletico": [dict(_pick("Total", "Under", 2.0), match="PSV vs Atletico")]}
+    exclus = frozenset({pc.cle_match_sature("Lens vs Bodo")})
+    catalogue, _ = st.construire_catalogue(pool, seuil_proba=0, paris_exclus=exclus)
+    assert {c["match"] for c in catalogue.values()} == {"PSV vs Atletico"}
+    assert pc.match_sature("Lens vs Bodo", exclus) and not pc.match_sature("PSV vs Atletico", exclus)
