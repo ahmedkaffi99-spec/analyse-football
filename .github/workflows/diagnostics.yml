@@ -23,6 +23,7 @@ on:
           - sonde-fraicheur-cotes
           - sonde-cartons
           - sonde-cards-brut
+          - sonde-cartons-bookmakers
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -1546,6 +1547,12 @@ jobs:
         env:
           DATE_DEBUT: ${{ inputs.date_debut }}
         run: python sonde_cards_brut.py
+
+      - name: Sonde bookmakers qui servent des marchés de cartons (substitut de Yellow Cards)
+        # Lecture seule : match_recherche = identifiants de fixtures API-Football séparés par des virgules.
+        if: inputs.verification == 'sonde-cartons-bookmakers'
+        working-directory: bet_agent
+        run: python sonde_cartons_bookmakers.py
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'
