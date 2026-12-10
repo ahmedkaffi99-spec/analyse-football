@@ -893,11 +893,26 @@ def executer(mission=None, telegram=True, profils=None, ignorer_diversite_croise
         resultat_profil = acceptes[profil["cle"]]
         etat["strategies"][profil["cle"]] = str(strategie or "")[:400]
         selections = resultat_profil.get("selections") or []
+        # Abstention assouplie (15/12/2026) : une PREMIÈRE abstention n'est pas acceptée ; les règles du profil sont assouplies (au plus 2 jambes de cote >= 1.6, bande de cote totale élargie
+        # de -15 % / +20 %) et l'IA recompose une fois. Une seconde abstention est acceptée telle quelle. Le coupon assoupli le dit sur Telegram. SOUPLESSE_ABSTENTION=non désactive.
+        if not selections and not profil.get("souple") and (os.getenv("SOUPLESSE_ABSTENTION") or "oui").strip().lower() not in ("non", "0", "false", "no"):
+            souple = dict(profil, souple=True, max_jambes_cote_haute=2)
+            if profil.get("cote_totale_min"):
+                souple["cote_totale_min"] = round(profil["cote_totale_min"] * 0.85, 2)
+            if profil.get("cote_totale_max"):
+                souple["cote_totale_max"] = round(profil["cote_totale_max"] * 1.2, 2)
+            etat["profils"][etat["profil_index"]] = souple
+            return {"valide": False, "problemes": [
+                "Abstention NON acceptée d'emblée : les règles de ce profil sont ASSOUPLIES (jusqu'à 2 paris de cote >= 1.6, bande de cote totale "
+                f"{souple.get('cote_totale_min')} à {souple.get('cote_totale_max')}). Recompose un coupon avec le catalogue et les règles assouplies ; "
+                "si aucune combinaison de paris fiables n'est possible, abstiens-toi de nouveau (jambes vide) : cette seconde abstention sera acceptée."]}
         if selections:
             # Message Telegram court (demande du 22/10/2026) : une ligne par jambe, ni stratégie ni guide.
             cote_totale, _ = ae.calculer_stats_combine(selections)
+            note_souple = (f"\n\n⚠️ Coupon aux règles assouplies (bande {profil.get('cote_totale_min')}–{profil.get('cote_totale_max')}, jusqu'à 2 paris de cote >= 1.6) : "
+                           "les règles strictes n'ont trouvé aucune combinaison.") if profil.get("souple") else ""
             etat["textes"].append(f"*{profil['nom']} — cote {cote_totale}* ({len(selections)} jambes)\n\n"
-                                  f"{ae.rediger_ticket_court(selections)}")
+                                  f"{ae.rediger_ticket_court(selections)}{note_souple}")
             journaliser_coupon_valide(profil, selections, cote_totale)
         else:
             texte = f"_{resultat_profil.get('abstention') or 'Aucun pari jugé défendable pour ce profil.'}_"
