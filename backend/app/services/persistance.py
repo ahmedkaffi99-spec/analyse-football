@@ -23,7 +23,7 @@ def nom_marche_enregistre(pick, match):
     equipe = domicile if sel == "1" else exterieur
     if not equipe:
         return pick["marche"]
-    valeur = float(ligne) if sel == "1" else -float(ligne)
+    valeur = (float(ligne) if sel == "1" else -float(ligne)) + 0.0   # « + 0.0 » : évite « -0 » pour une ligne nulle
     unite = _UNITES_HANDICAP[categorie]
     suite = "handicap" if not unite else ("handicap asiatique" if unite == "asiatique" else f"handicap de {unite}")
     return f"{equipe} {valeur:+g} ({suite})"[:160]

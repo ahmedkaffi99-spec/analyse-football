@@ -316,7 +316,7 @@ def _libelle_pari_court(selection_finale):
     if categorie == "BTTS":
         return "Les deux équipes marquent : " + ("Oui" if sel_norm in ("yes", "oui") else "Non")
     if categorie.startswith("Handicap") and sel_norm in ("1", "2") and ligne is not None:
-        valeur = float(ligne) if sel_norm == "1" else -float(ligne)   # ligne exprimée côté domicile
+        valeur = (float(ligne) if sel_norm == "1" else -float(ligne)) + 0.0   # ligne exprimée côté domicile ; « + 0.0 » évite « -0 »
         unite = {"Handicap Corners": "corners", "Handicap Cartons": "cartons jaunes", "Handicap Fautes": "fautes",
                  "Handicap Tirs": "tirs", "Handicap Tirs Cadrés": "tirs cadrés",
                  "Handicap Hors-jeux": "hors-jeux"}.get(categorie)

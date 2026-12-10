@@ -21,6 +21,9 @@ on:
           - sonde-bets-1xbet
           - sonde-odds-complets
           - sonde-fraicheur-cotes
+          - sonde-cartons
+          - sonde-cards-brut
+          - sonde-cartons-bookmakers
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -67,6 +70,10 @@ on:
         default: ""
       match_recherche:
         description: "'cotes-match' uniquement : fragments séparés par une virgule, TOUS requis (ex: \"Newcastle,Aston Villa\") — un seul fragment risque de matcher une équipe réserve/féminine homonyme"
+        type: string
+        default: ""
+      mots_marches:
+        description: "'sonde-cartons-bookmakers' uniquement : mots du nom des marchés à afficher, séparés par des virgules (défaut : card,yellow,booking ; ex. foul,offside,shot)"
         type: string
         default: ""
 
@@ -1528,6 +1535,31 @@ jobs:
         if: inputs.verification == 'sonde-fraicheur-cotes'
         working-directory: bet_agent
         run: python sonde_fraicheur_cotes.py
+
+      - name: Sonde cartons réels (Yellow Cards / Cards) d'après API-Football
+        # Lecture seule : match_recherche = fragments de noms séparés par des virgules ; date_debut = jour des matchs.
+        if: inputs.verification == 'sonde-cartons'
+        working-directory: bet_agent
+        env:
+          DATE_DEBUT: ${{ inputs.date_debut }}
+        run: python sonde_cartons.py
+
+      - name: Sonde cotes brutes de l'onglet Cards (1xBet, API-Football)
+        # Lecture seule : match_recherche = fragments de noms séparés par des virgules ; date_debut = jour des matchs.
+        if: inputs.verification == 'sonde-cards-brut'
+        working-directory: bet_agent
+        env:
+          DATE_DEBUT: ${{ inputs.date_debut }}
+        run: python sonde_cards_brut.py
+
+      - name: Sonde bookmakers qui servent des marchés de cartons (substitut de Yellow Cards)
+        # Lecture seule : match_recherche = identifiants de fixtures API-Football séparés par des virgules.
+        if: inputs.verification == 'sonde-cartons-bookmakers'
+        working-directory: bet_agent
+        env:
+          DATE_DEBUT: ${{ inputs.date_debut }}
+          MOTS_MARCHES: ${{ inputs.mots_marches }}
+        run: python sonde_cartons_bookmakers.py
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'

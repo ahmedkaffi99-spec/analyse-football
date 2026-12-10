@@ -196,7 +196,7 @@ def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozen
             if cid in ecartes:
                 continue
             # Pari déjà présent dans un coupon du jour d'un autre run (14/11/2026) : l'identifiant reste réservé, le pari n'est plus montré.
-            if paris_exclus and plafonds_coupon.cle_pari_jour_selection(c) in paris_exclus:
+            if paris_exclus and (plafonds_coupon.cle_pari_jour_selection(c) in paris_exclus or plafonds_coupon.match_sature(match, paris_exclus)):
                 continue
             if not entete_ajoute:
                 lignes.append(f"\n## {match} ({len(retenus)} pari(s) retenu(s) par Python, proba >= {seuil_proba:g}%)")
@@ -566,6 +566,10 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
             if max_coupons and max_par_match == 1 and coupons_par_match.get(selection["match"], 0) >= max_coupons:
                 erreurs.append(f"{cid} : {selection['match']} figure déjà dans {coupons_par_match[selection['match']]} coupon(s) de ce run (maximum {max_coupons} par match) — "
                                "choisis un autre match pour ce profil")
+                continue
+            if plafonds_coupon.match_sature(selection["match"], paris_exclus):
+                erreurs.append(f"{cid} : {selection['match']} figure déjà dans {plafonds_coupon.max_coupons_match_jour()} coupons du jour d'autres runs (maximum atteint) — "
+                               "choisis un autre match")
                 continue
             if paris_exclus and plafonds_coupon.cle_pari_jour_selection(selection) in paris_exclus:
                 erreurs.append(f"{cid} : ce pari ({selection['match']}, {selection['pick']['marche']}, {selection['pick']['selection']}) figure déjà dans un coupon du jour "
