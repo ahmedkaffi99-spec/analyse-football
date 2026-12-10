@@ -55,7 +55,7 @@ def main():
         for b in blocs:
             st = b.get("statistics")
             j, r = valeur(st, "Yellow Cards"), valeur(st, "Red Cards")
-            ligne.append(f"{(b.get('team') or {}).get('name')} : jaunes {j}, rouges {r}")
+            ligne.append(f"{(b.get('team') or {}).get('name')} : jaunes {j}, rouges {r}, corners {valeur(st, 'Corner Kicks')}")
             jaunes += j or 0
             rouges += r or 0
         score = fx.get("goals") or {}
