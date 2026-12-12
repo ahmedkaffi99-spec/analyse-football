@@ -50,15 +50,13 @@ on:
         type: string
         default: ""
       modele:
-        description: "10. Modèle qui pilote le run : deepseek (API officielle de la plateforme DeepSeek, par défaut, sans OpenRouter) · deepseek-openrouter · gpt-6.1-sol (ces deux-là passent par OpenRouter) · groupe-a (modèles GRATUITS Gemini puis Groq) · groupe-b (modèles GRATUITS OpenRouter). Aucun repli entre groupes : un modèle qui échoue fait échouer le run"
+        description: "10. Modèle qui pilote le run : deepseek-openrouter (DeepSeek via l'API OpenRouter, par défaut, un seul modèle sans vote) · deepseek (API officielle DeepSeek) · gpt-6.1-sol. Aucun repli : un modèle qui échoue fait échouer le run"
         type: choice
         options:
-          - "deepseek"
           - "deepseek-openrouter"
+          - "deepseek"
           - "gpt-6.1-sol"
-          - "groupe-a"
-          - "groupe-b"
-        default: "deepseek"
+        default: "deepseek-openrouter"
       modele_2:
         description: "11. Second modèle à comparer (optionnel) : il tourne APRÈS le premier, sur la MÊME collecte (mêmes données, un seul appel aux API sportives), sans vote. aucun = un seul modèle"
         type: choice
@@ -67,8 +65,6 @@ on:
           - "deepseek"
           - "deepseek-openrouter"
           - "gpt-6.1-sol"
-          - "groupe-a"
-          - "groupe-b"
         default: "aucun"
       un_pari_par_match:
         description: "12. Un seul pari par match dans un coupon : actif (1 par match) ou desactive (jusqu'à 3 paris d'events différents par match)"
@@ -85,31 +81,6 @@ on:
         description: "14. Bandes de cote totale Prudent / Équilibré / Gainer (défaut 5-10 / 11-15 / 16-25). Valeur invalide = défaut"
         type: string
         default: "5-10 / 11-15 / 16-25"
-      toutes_familles:
-        description: "15. Diversité des familles de marchés : oui = l'IA essaie de couvrir le plus de familles possible dans chaque coupon (souhait NON bloquant : jamais au détriment de la bande de cote ni de la fiabilité) ; non (défaut) = aucune consigne particulière"
-        type: choice
-        options:
-          - "non"
-          - "oui"
-        default: "non"
-      vote:
-        description: "16. Vote final : aucun (défaut, le pilote seul) ou oui = un autre modèle compose aussi les 3 coupons et Python garde le meilleur par profil. Participant selon le pilote : deepseek -> GPT (OpenRouter payant) · groupe-a -> groupe-b (OpenRouter gratuits) · groupe-b -> groupe-a (Gemini + Groq gratuits)"
-        type: choice
-        options:
-          - "aucun"
-          - "oui"
-        default: "aucun"
-      plafond_pari_jour:
-        description: "17. Plafond « un même pari dans un seul coupon par jour, tous runs confondus » : actif (défaut) ou desactive (pour tester sans exclure les paris déjà pris par les runs du jour)"
-        type: choice
-        options:
-          - "actif"
-          - "desactive"
-        default: "actif"
-      max_coupons_par_match:
-        description: "18. Nombre maximal de coupons où un même match peut figurer (vide = 2, la valeur du dépôt) ; 3 pour une petite liste de matchs, où 3 coupons de 6/7/8 jambes ont besoin de 21 places"
-        type: string
-        default: ""
 
 concurrency:
   # Exécution strictement séquentielle : éviter les deadlocks Supabase et la saturation API-Football.
@@ -154,9 +125,6 @@ jobs:
           MODELE_2: ${{ inputs.modele_2 }}
           JAMBES: ${{ inputs.jambes }}
           BANDES: ${{ inputs.bandes }}
-          TOUTES_FAMILLES: ${{ inputs.toutes_familles }}
-          VOTE_IN: ${{ inputs.vote }}
-          MAX_COUPONS_PAR_MATCH: ${{ inputs.max_coupons_par_match || vars.MAX_COUPONS_PAR_MATCH }}
           UN_PARI_PAR_MATCH: ${{ inputs.un_pari_par_match }}
           VOTE_VAR: ${{ vars.MODELES_VOTE }}
         run: python backend/app/preparer_formulaire.py
@@ -209,9 +177,9 @@ jobs:
       # Jambes de remplissage (cote basse) et plafond de coupons par match : défauts dans le code (1.22 / 2 / 2), remplaçables par variables du dépôt (0 = pas de limite).
       COTE_JAMBE_REMPLISSAGE: ${{ vars.COTE_JAMBE_REMPLISSAGE }}
       MAX_JAMBES_REMPLISSAGE: ${{ vars.MAX_JAMBES_REMPLISSAGE }}
-      MAX_COUPONS_PAR_MATCH: ${{ inputs.max_coupons_par_match || vars.MAX_COUPONS_PAR_MATCH }}
+      MAX_COUPONS_PAR_MATCH: ${{ vars.MAX_COUPONS_PAR_MATCH }}
       MAX_JAMBES_UNDER_EQUIPE: ${{ vars.MAX_JAMBES_UNDER_EQUIPE }}   # plafond de paris « moins de buts d'une équipe » par coupon (défaut 4, 0 = aucun)
-      PLAFOND_PARI_JOUR: ${{ inputs.plafond_pari_jour == 'desactive' && '0' || vars.PLAFOND_PARI_JOUR }}   # un même pari dans un seul coupon par jour, tous runs confondus (défaut actif ; 0 = désactivé)
+      PLAFOND_PARI_JOUR: ${{ vars.PLAFOND_PARI_JOUR }}   # un même pari dans un seul coupon par jour, tous runs confondus (défaut actif ; 0 = désactivé)
       # Phase 4 (07/11/2026, corrections contrôlées) : durée de l'agent < délai du job (60 min) pour un arrêt PROPRE avec journal et coûts ; coûts écrits
       # au fil de l'eau dans COUTS_FICHIER (relus par l'étape « Finaliser le run » même si le job est tué) ; au plus N runs payants ratés par jour pour
       # les passages planifiés ; second chat Telegram UNIQUEMENT via la variable du dépôt TELEGRAM_CHAT_IDS_SUPPLEMENTAIRES (plus de valeur par défaut codée).

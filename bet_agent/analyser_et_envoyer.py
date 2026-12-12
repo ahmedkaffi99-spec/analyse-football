@@ -248,19 +248,10 @@ def construire_profils_dynamiques(nb_matchs_eligibles):
 # gagne. Au run 9 (samedi midi), essayés un par un, tous étaient saturés (429) ou trop lents.
 # Les plus rapides d'abord ; Nemotron 3 Ultra retiré (4 min 30 sans JSON au run 8).
 # Retirés (run 10) : inkling-small (403, réservé aux « agentic harnesses ») et ling-3.0-flash-fin (400).
-# 14/12/2026 (test réel « test-modeles-gratuits ») : deux modèles gratuits ajoutés en tête, qui ont répondu avec un JSON lisible en 0,6 s et 1,5 s ; avec les trois autres qui répondaient
-# (Groq gpt-oss-120b, Gemini 3.7 flash, openrouter/free) cela fait 5 modèles gratuits utilisables. Les autres identifiants de la liste ont échoué ce jour-là (réponse vide, 429, 404).
-OPENROUTER_MODELES_DEFAUT = ("nvidia/nemotron-3.5-super-vl:free,meta/muse-ember-1.1:free,"
-                             "nvidia/nemotron-3.5-lightning:free,"
+OPENROUTER_MODELES_DEFAUT = ("nvidia/nemotron-3.5-lightning:free,"
                              "google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,"
                              "google/gemma-4-26b-a4b-it:free,poolside/laguna-s-2.1:free,openrouter/free")
 # DeepSeek (API officielle) : deepseek-flash = DeepSeek-V4.1-Flash
-# Cartons rouges attendus par match, ajoutés à la moyenne de jaunes pour le marché « Cards » (tous les cartons) de 1xBet. APPROXIMATION (≈ 0,1 rouge par match dans les grands championnats), non mesurée
-# par le projet ; réglable par la variable MU_ROUGES_PAR_MATCH.
-try:
-    MU_ROUGES_PAR_MATCH = max(0.0, float(os.getenv("MU_ROUGES_PAR_MATCH") or "0.10"))
-except ValueError:
-    MU_ROUGES_PAR_MATCH = 0.10
 DEEPSEEK_MODELES = [m.strip() for m in (os.getenv("DEEPSEEK_MODELES") or "deepseek-flash").split(",")
                     if m.strip()]
 IA_EN_PARALLELE = int(os.getenv("IA_EN_PARALLELE", "4"))
@@ -310,10 +301,6 @@ _executeur_ia = ThreadPoolExecutor(max_workers=16, thread_name_prefix="ia")
 
 class CleIARefusee(ValueError):
     pass
-
-
-class ContenuVide(ValueError):
-    """HTTP 200 mais aucun texte : en mode réflexion, le modèle a consommé tous les jetons de sortie en raisonnement (constaté sur DeepSeek officiel, run 376 du 08/12/2026)."""
 
 
 def _json_present(texte):
@@ -372,7 +359,7 @@ def _contenu_reponse(fournisseur, r):
     choix = (data.get("choices") or [{}])[0] if isinstance(data, dict) else {}
     content = (choix.get("message") or {}).get("content")
     if not content:
-        raise ContenuVide(f"{fournisseur} HTTP {r.status_code} : contenu vide")
+        raise ValueError(f"{fournisseur} HTTP {r.status_code} : contenu vide")
     return content.strip()
 
 
@@ -459,24 +446,7 @@ from formatage_tickets import (  # noqa: E402,F401
 # l'audit) — mettre POIDS_MARCHE_OVERRIDE=0 annule l'influence du marché (probabilité
 # purement modèle), sans retirer ni le code ni les cotes déjà collectées.
 # ------------------------------------------------------------
-# 15/12/2026 : 0.65 -> 0.80. Mesure sur 1 064 jambes jugées des coupons envoyés : le modèle de Poisson seul annonce 79,4 % pour 69,1 % réels (Brier 0,2183), le marché sans marge 66,7 % (Brier 0,2029) ;
-# le mélange à 80 % de marché a le meilleur score (0,2021, contre 0,2027 à 65 % et 0,2045 à 50 %). Les paris à fort « edge » (modèle >> marché) réussissaient 53 % pour 65 % annoncés.
-POIDS_MARCHE = float(os.getenv("POIDS_MARCHE_OVERRIDE") or 0.80)
-
-# 15/12/2026 : décote de la probabilité des familles dont la probabilité annoncée dépassait nettement le réel (Total Tirs 68 % annoncés pour 48 % réels, Win To Nil 65 -> 50 %, cartons
-# 68 -> 60 %). Ces marchés RESTENT utilisables (aucune exclusion) mais n'entrent que s'ils restent attractifs une fois décotés. Variable DECOTE_PROBA_JSON (ex. {"Total Tirs": 0.7}) pour changer.
-def _decotes():
-    brut = (os.getenv("DECOTE_PROBA_JSON") or "").strip()
-    if brut:
-        try:
-            return {str(k): float(v) for k, v in json.loads(brut).items()}
-        except (ValueError, TypeError, AttributeError):
-            pass
-    return {"Total Tirs": 0.75, "Total Tirs Cadrés": 0.80, "Win To Nil Équipe 1": 0.80, "Win To Nil Équipe 2": 0.80,
-            "Total Cartons": 0.90, "Total Cartons (tous)": 0.90, "Total Cartons Équipe 1": 0.90, "Total Cartons Équipe 2": 0.90}
-
-
-DECOTE_PAR_CATEGORIE = _decotes()
+POIDS_MARCHE = float(os.getenv("POIDS_MARCHE_OVERRIDE") or 0.65)
 # Fourchette de cote PAR JAMBE (demande explicite du 20/10/2026 : "les cotes min 1.2 et max 1.8").
 # Le plancher avait été retiré le matin même (coupon à 10 jambes entre 1.12 et 1.23, edges
 # négatifs) puis rétabli à 1.2, avec un plafond à 1.8. Modifiables sans code dans l'environnement
@@ -517,7 +487,9 @@ def cote_hors_fourchette(cote):
 # résultat ») : le handicap ne reste que sur les BUTS ("Handicap", "Handicap Asiatique"). Backtest 7 000
 # matchs : handicap de buts calibré à ±3 pts, alors que les handicaps de corners/cartons/tirs/fautes/
 # hors-jeux dépendent d'un avantage du terrain par statistique (cartons +0.5 : annoncé 73 %, réel 63 %).
-# 14/12/2026 : la constante CATEGORIES_HANDICAP_COMPTAGE_EXCLUES (inutilisée depuis le 06/11/2026) est supprimée : aucun marché n'est exclu par défaut.
+CATEGORIES_HANDICAP_COMPTAGE_EXCLUES = (
+    "Handicap Corners", "Handicap Cartons", "Handicap Fautes", "Handicap Hors-jeux", "Handicap Tirs",
+    "Handicap Tirs Cadrés")
 # 06/11/2026 (demande explicite) : plus aucune catégorie exclue par défaut. MARCHES_EXCLUS="Cat1,Cat2" reste possible pour en exclure.
 # Lignes de quart de l'Asian Handicap (.25/.75) : modélisées depuis le 08/11/2026 (demande explicite : AH entier, demi et quart, avec demi-gains et demi-pertes). HANDICAP_ASIATIQUE_QUARTS=0 rétablit l'ancien comportement.
 HANDICAP_ASIATIQUE_QUARTS = os.getenv("HANDICAP_ASIATIQUE_QUARTS", "1").strip().lower() not in ("0", "non", "false", "no")
@@ -616,7 +588,6 @@ def evaluer_marches_toutes(marches, mu_home, mu_away, mu_corners=None, mu_carton
             continue
         p_modele = c["proba_modele_pct"] / 100
         p = (1 - POIDS_MARCHE) * p_modele + POIDS_MARCHE * p_marche
-        p *= DECOTE_PAR_CATEGORIE.get(c["categorie"], 1.0)
         edge = calc_edge(p, c["cote"])
         c.update(proba_modele_pct=round(p * 100, 1), edge_pct=round(edge, 1) if edge is not None else None,
                  proba_poisson_pct=round(p_modele * 100, 1), proba_marche_pct=round(p_marche * 100, 1))
@@ -790,13 +761,8 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
             elif est_carton:
                 if mu_cartons is None:
                     continue
-                if nom.startswith("cards"):
-                    # Onglet « Cards » de 1xBet = TOUS les cartons (distinct de « Yellow Cards ») : moyenne des jaunes + moyenne de rouges par match (MU_ROUGES_PAR_MATCH, approximation).
-                    mu_cible = mu_cartons + MU_ROUGES_PAR_MATCH
-                    categorie = "Total Cartons (tous)"
-                else:
-                    mu_cible = mu_cartons
-                    categorie = "Total Cartons"
+                mu_cible = mu_cartons
+                categorie = "Total Cartons"
             elif est_faute:
                 if mu_fautes_equipes is None:
                     continue
@@ -849,26 +815,6 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
                         candidats.append(_candidat(marche["marche"], handicap, s, proba, edge, categorie))
 
         # --- Both Teams To Score ---
-        elif nom.startswith("corners - 1x2") or nom.startswith("corners - double chance"):
-            # Corners 1X2 / Double Chance du MATCH ENTIER (audit du 14/12/2026 : servis par 1xBet, jamais branchés) : quelle équipe obtient le plus de corners. Poisson indépendante sur la moyenne de
-            # corners PAR ÉQUIPE (mu_corners_equipes) ; approximation (les corners sont légèrement surdispersés, rapport 1,16). Placé AVANT la branche « double chance » des buts.
-            if mu_corners_equipes is None:
-                continue
-            pc_dom, pc_nul, pc_ext = proba_1x2(mu_corners_equipes[0], mu_corners_equipes[1])
-            est_dc_corners = "double chance" in nom
-            categorie_corners = "Corners Double Chance" if est_dc_corners else "Corners 1X2"
-            for s in selections:
-                sel_norm = re.sub(r"[^a-z0-9]", "", s["selection"].lower())
-                if est_dc_corners:
-                    proba = {"1x": pc_dom + pc_nul, "x2": pc_nul + pc_ext, "2x": pc_nul + pc_ext, "12": pc_dom + pc_ext}.get(sel_norm)
-                else:
-                    proba = {"1": pc_dom, "x": pc_nul, "2": pc_ext}.get(sel_norm)
-                if proba is None:
-                    continue
-                edge = calc_edge(proba, s["cote"])
-                if _edge_calculable(edge, proba):
-                    candidats.append(_candidat(marche["marche"], handicap, s, proba, edge, categorie_corners))
-
         elif "both teams to score" in nom or "btts" in nom:
             p_yes = proba_btts(mu_home, mu_away)
             for s in selections:
@@ -1010,8 +956,8 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
         # dans la majorité des cas) — si `mu_equipes` est None (stats détaillées manquantes
         # pour ce match précis), le `continue` plus bas ignore ce marché pour CE match
         # seulement, il n'est jamais "non modélisé" de façon permanente. "Handicap Corners"/
-        # "Handicap Cartons" ne sont plus exclus (06/11/2026) : seule la variable MARCHES_EXCLUS
-        # peut encore en écarter, jamais le code.
+        # "Handicap Cartons" restent dans CATEGORIES_EXCLUES pour une raison de calibration
+        # réelle mesurée (échantillon trop petit/signal défavorable), pas par absence de calcul.
         elif "handicap" in nom and ("corner" in nom or "card" in nom or "booking" in nom
                                      or "foul" in nom or "shot" in nom or "offside" in nom):
             if "corner" in nom:
@@ -1062,26 +1008,6 @@ def _evaluer_marches_brut(marches, mu_home, mu_away, mu_corners=None, mu_cartons
                     edge = calc_edge(p_pair, s["cote"])
                     if _edge_calculable(edge, p_pair):
                         candidats.append(_candidat(marche["marche"], handicap, s, p_pair, edge, "Pair/Impair"))
-
-        # --- Odd/Even PAR ÉQUIPE (buts de l'équipe seule) et Odd/Even des CORNERS du match (audit du 14/12/2026) ---
-        elif "odd even" in nom and "half" not in nom and ("corner" in nom or "team 1" in nom or "team 2" in nom):
-            if "corner" in nom:
-                if mu_corners is None:
-                    continue
-                mu_parite, categorie_parite = mu_corners, "Pair/Impair Corners"
-            elif "team 1" in nom:
-                mu_parite, categorie_parite = mu_home, "Pair/Impair Équipe 1"
-            else:
-                mu_parite, categorie_parite = mu_away, "Pair/Impair Équipe 2"
-            p_impair_p = proba_total_impair(mu_parite)
-            for s in selections:
-                sel_p = s["selection"].lower()
-                proba = p_impair_p if sel_p == "odd" else (1 - p_impair_p if sel_p == "even" else None)
-                if proba is None:
-                    continue
-                edge = calc_edge(proba, s["cote"])
-                if _edge_calculable(edge, proba):
-                    candidats.append(_candidat(marche["marche"], handicap, s, proba, edge, categorie_parite))
 
         # --- Clean Sheet — l'équipe ne prend aucun but ---
         elif "clean sheet" in nom:
@@ -1227,8 +1153,8 @@ def candidats_ia():
     return tete + reste
 
 
-def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, delai, reflexion=True):
-    """Une requête vers un fournisseur ; renvoie le texte ou lève une erreur lisible. reflexion=False : DeepSeek répond directement, sans mode réflexion (reprise après un contenu vide)."""
+def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, delai):
+    """Une requête vers un fournisseur ; renvoie le texte ou lève une erreur lisible."""
     nom = f"{NOMS_FOURNISSEURS[fournisseur]} {modele}"
     if fournisseur == "gemini":
         config = {"maxOutputTokens": max_tokens}
@@ -1266,7 +1192,7 @@ def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, d
         # propre délai généreux (DEEPSEEK_DELAI_MAX) — jamais dans la course rapide 60 s
         # partagée avec les modèles gratuits (voir appel_ia). "disabled" donnait une réponse
         # directe rapide mais sans le raisonnement plus poussé demandé pour ce fournisseur.
-        payload["thinking"] = {"type": "enabled" if reflexion else "disabled"}
+        payload["thinking"] = {"type": "enabled"}
     else:
         url = "https://openrouter.ai/api/v1/chat/completions"
         headers = {
@@ -1296,24 +1222,6 @@ def _requete_ia(poster, fournisseur, modele, prompt, max_tokens, json_attendu, d
         raise
 
 
-def _deepseek_officiel_avec_reprises(prompt, max_tokens, json_attendu, delai):
-    """DeepSeek officiel avec reprises sur contenu vide (14/12/2026) : (1) réflexion complète, (2) même réflexion avec plus de jetons de sortie, (3) réponse directe sans réflexion.
-    Toutes restent sur la plateforme DeepSeek ; seule une erreur autre qu'un contenu vide (clé refusée, délai, HTTP) remonte tout de suite et déclenche le repli habituel."""
-    essais = ((max_tokens + 3000, True), (2 * max_tokens + 9000, True), (max_tokens + 3000, False))
-    derniere = None
-    for numero, (jetons, reflexion) in enumerate(essais, 1):
-        try:
-            if reflexion:
-                return _requete_ia(requests.post, "deepseek", DEEPSEEK_MODELES[0], prompt, jetons, json_attendu, delai)
-            return _requete_ia(requests.post, "deepseek", DEEPSEEK_MODELES[0], prompt, jetons, json_attendu, delai, reflexion=False)
-        except ContenuVide as e:
-            derniere = e
-            if numero < len(essais):
-                print(f"   ⚠️ DeepSeek officiel : contenu vide (essai {numero}/{len(essais)}) — nouvel essai "
-                      f"{'avec plus de jetons de sortie' if numero == 1 else 'sans mode réflexion'}.")
-    raise derniere
-
-
 def appel_ia(prompt, max_tokens=2000, json_attendu=False, prioriser_deepseek=True):
     """DeepSeek (payant, solde réel) d'abord, SEUL, avec son raisonnement complet : demandé en
     priorité par l'utilisateur pour un choix de paris plus réfléchi. En cas d'échec (ou de
@@ -1337,9 +1245,10 @@ def appel_ia(prompt, max_tokens=2000, json_attendu=False, prioriser_deepseek=Tru
         # plafond dérivé du budget IA partagé, son propre délai généreux (DEEPSEEK_DELAI_MAX),
         # thinking activé (voir _requete_ia) pour un vrai raisonnement, pas une réponse directe.
         delai = DEEPSEEK_DELAI_MAX
-        futur_deepseek_officiel = _executeur_ia.submit(_deepseek_officiel_avec_reprises, prompt, max_tokens, json_attendu, delai)
+        futur_deepseek_officiel = _executeur_ia.submit(_requete_ia, requests.post, "deepseek", DEEPSEEK_MODELES[0],
+                                                        prompt, max_tokens + 3000, json_attendu, delai)
         try:
-            content = futur_deepseek_officiel.result(timeout=3 * delai + 2)
+            content = futur_deepseek_officiel.result(timeout=delai + 2)
             if not json_attendu or _json_present(content):
                 print(f"   ✓ Réponse via DeepSeek officiel (prioritaire) {DEEPSEEK_MODELES[0]}")
                 return content

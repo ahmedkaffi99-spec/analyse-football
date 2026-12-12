@@ -10,14 +10,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from profils_smart import COULEURS, NIVEAUX, analyser_intervalle, profils  # noqa: E402,F401
 
 # 14/11/2026 : Gemini et Claude retirés du formulaire (choix de l'utilisateur après la comparaison du 13/11) ; restent DeepSeek (OpenRouter ou API officielle) et GPT-6.1 Sol.
-MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash", "gpt-6.1-sol": "openai/gpt-6.1-sol",
-           "groupe-a": "groupe-a", "groupe-b": "groupe-b"}   # 14/12/2026 : groupes de modèles GRATUITS (A = Gemini puis Groq, B = OpenRouter gratuits), voir bet_agent/agent_pilote.GROUPES_GRATUITS
-# Modèle par défaut (formulaire et passages planifiés) : DeepSeek via l'API officielle de la plateforme DeepSeek, SANS OpenRouter (demande du 14/12/2026). Les modèles OpenRouter restent choisissables à la main.
-MODELE_DEFAUT = "deepseek"
+MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash", "gpt-6.1-sol": "openai/gpt-6.1-sol"}
+# Modèle par défaut (formulaire et passages planifiés) : DeepSeek via OpenRouter, un seul modèle sans vote (07/11/2026). L'API officielle DeepSeek reste choisissable (« deepseek »).
+MODELE_DEFAUT = "deepseek-openrouter"
 NIVEAUX_TECH = ("prudent", "equilibre", "risque")
 VOTE_DEFAUT = "openai/gpt-6.1-sol"
-# Participant au vote final selon le pilote (14/12/2026) : DeepSeek -> GPT (OpenRouter) ; groupe-a (Gemini + Groq gratuits) -> groupe-b (OpenRouter gratuits) ; groupe-b -> groupe-a.
-VOTE_PAR_PILOTE = {"deepseek": VOTE_DEFAUT, "groupe-a": "groupe-b", "groupe-b": "groupe-a"}
 
 
 def _choix(valeur, defaut="defaut"):
@@ -42,8 +39,8 @@ def construire(env):
         matrice = [{"etiquette": modele, "pilote": MODELES[modele], "reutiliser": ""}]
         if modele_2:   # comparaison de deux modèles dans le même lancement (07/11/2026) : l'un après l'autre, le second relit la collecte du premier (mêmes données, un seul appel API)
             matrice.append({"etiquette": modele_2, "pilote": MODELES[modele_2], "reutiliser": "1"})
-        if not modele_2 and modele in VOTE_PAR_PILOTE and (env.get("VOTE_IN") or "").strip() == "oui":     # vote final (14/12/2026) : le participant dépend du pilote ; désactivé par défaut (il appelle OpenRouter)
-            vote = ((env.get("VOTE_VAR") or "").strip() if modele == "deepseek" else "") or VOTE_PAR_PILOTE[modele]
+        if modele == "deepseek" and not modele_2:     # vote final : seul le pilote DeepSeek est comparé aux autres modèles
+            vote = (env.get("VOTE_VAR") or "").strip() or VOTE_DEFAUT
     sortie = {"matrice": json.dumps(matrice, ensure_ascii=False, separators=(",", ":")), "moteur": moteur,
               "telegram": "true" if telegram else "", "vote": vote, "date_debut": "", "date_fin": "", "ttl": ""}
     if evenement == "workflow_dispatch":
@@ -59,8 +56,7 @@ def construire(env):
     jambes = analyser_intervalle(env.get("JAMBES"), entier=True)
     bandes_saisies = [analyser_intervalle(x) for x in str(env.get("BANDES") or "").replace(",", " ").split("/")]
     bandes = dict(zip(NIVEAUX_TECH, bandes_saisies)) if len(bandes_saisies) == 3 and all(bandes_saisies) else None
-    liste = profils(un_pari_par_match=_choix(env.get("UN_PARI_PAR_MATCH"), "actif") != "desactive", jambes=jambes, bandes=bandes,
-                   familles_obligatoires=_choix(env.get("TOUTES_FAMILLES"), "non") == "oui")
+    liste = profils(un_pari_par_match=_choix(env.get("UN_PARI_PAR_MATCH"), "actif") != "desactive", jambes=jambes, bandes=bandes)
     sortie["profils"] = json.dumps(liste, ensure_ascii=False, separators=(",", ":"))
     return sortie
 

@@ -27,24 +27,3 @@ def cle_pari_jour_selection(selection):
     """selection : {"match": ..., "pick": {"categorie", "selection", "handicap", ...}} (forme du catalogue de l'agent)."""
     pick = selection.get("pick") or {}
     return cle_pari_jour(selection.get("match"), pick.get("categorie"), pick.get("selection"), pick.get("handicap"))
-
-
-# 15/12/2026 (journée du 09/12 : 9 coupons sur 11 perdus par trois mêmes matchs, Lens–Bodø à lui seul dans 7) : plafond de coupons PAR MATCH sur la journée, tous runs confondus.
-# Un match déjà présent dans MAX_COUPONS_MATCH_JOUR coupons non vides d'autres runs du jour est « saturé » et retiré du catalogue ; il voyage dans le même ensemble que les
-# paris exclus, sous la clé ("__match__", nom du match). PLAFOND_PARI_JOUR=0 désactive aussi ce plafond ; MAX_COUPONS_PAR_MATCH_JOUR=0 le désactive seul.
-MARQUEUR_MATCH = "__match__"
-
-
-def max_coupons_match_jour():
-    try:
-        return int(os.getenv("MAX_COUPONS_PAR_MATCH_JOUR", "2"))
-    except ValueError:
-        return 2
-
-
-def cle_match_sature(match):
-    return (MARQUEUR_MATCH, str(match or "").strip())
-
-
-def match_sature(match, exclus):
-    return bool(exclus) and cle_match_sature(match) in exclus

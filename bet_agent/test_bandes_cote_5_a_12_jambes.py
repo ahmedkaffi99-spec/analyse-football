@@ -7,16 +7,10 @@ import profils_smart
 from moteur import profils_risque as pr
 
 
-@pytest.fixture(autouse=True)
-def _sans_regle_cote_haute(monkeypatch):
-    """Ces tests vérifient les bandes de cote et le nombre de jambes avec des jambes synthétiques de cote 1.6 et plus : la règle « au plus une jambe de cote >= 1.6 » (15/12/2026) est testée à part."""
-    monkeypatch.setattr(profils_smart, "MAX_JAMBES_COTE_HAUTE", {})
-
-
 def test_profils_par_defaut_cinq_a_douze_jambes_et_bandes_espacees():
     p = profils_smart.profils()
     # 14/11/2026 : « au lieu de cote haute, choisis plus de matchs » : minimum de jambes par profil 6 / 7 / 8 (maximum 12) ; le champ « jambes » du formulaire les remplace.
-    assert [(x["nb_jambes_min"], x["nb_jambes"]) for x in p] == [(6, 8), (7, 8), (8, 10)]   # 15/12/2026 : maximum de jambes par niveau 8 / 8 / 10
+    assert [(x["nb_jambes_min"], x["nb_jambes"]) for x in p] == [(6, 12), (7, 12), (8, 12)]
     assert all(x["nb_jambes_min"] == 5 and x["nb_jambes"] == 12 for x in profils_smart.profils(jambes=(5, 12)))
     bandes = [(x["cote_totale_min"], x["cote_totale_max"]) for x in p]
     assert bandes == [(5.0, 10.0), (11.0, 15.0), (16.0, 25.0)]
@@ -44,7 +38,7 @@ def test_regles_coupon_nombre_de_jambes_et_bande():
     assert any("minimum 5" in x for x in pr.regles_coupon(ok[:4], "prudent", prudent))
     assert any("au-dessus du maximum" in x for x in pr.regles_coupon([_j(i, 1.5) for i in range(7)], "prudent", prudent))   # 1.5^7 = 17
     assert any("sous le minimum 5" in x for x in pr.regles_coupon([_j(i, 1.2) for i in range(6)], "prudent", prudent))       # 1.2^6 = 2.99
-    assert any("maximum 8" in x for x in pr.regles_coupon([_j(i, 1.2) for i in range(9)], "prudent", prudent))   # 15/12/2026 : 8 jambes maximum pour le Prudent
+    assert any("maximum 12" in x for x in pr.regles_coupon([_j(i, 1.2) for i in range(13)], "prudent", prudent))
 
 
 def _pool(n=19):
@@ -69,8 +63,7 @@ def test_moteur_deterministe_respecte_nombre_de_jambes_et_bandes():
             assert r["abstention"]                                  # jamais de coupon forcé hors bande
 
 
-def test_validation_agent_refuse_hors_bande_et_trop_peu_de_jambes(monkeypatch):
-    monkeypatch.setitem(pr.PART_MAX_FAMILLE, "resultat", 0)   # ce test vise les bandes de cote, pas le mix de familles
+def test_validation_agent_refuse_hors_bande_et_trop_peu_de_jambes():
     catalogue, _ = st.construire_catalogue(_pool(), seuil_proba=0)
     ids = {(c["match"], c["pick"]["categorie"], c["pick"]["selection"]): cid for cid, c in catalogue.items()}
     prudent = profils_smart.profils()[0]
@@ -103,7 +96,7 @@ def test_moteur_central_respecte_nombre_de_jambes_et_bandes():
 
 
 def test_desequilibre_penalise_beaucoup_de_jambes_basses_et_peu_de_jambes_hautes():
-    profil = profils_smart.profils(jambes=(7, 12))[1]
+    profil = profils_smart.profils()[1]
     def jambes(n, cote):
         return [_j(i, cote) for i in range(n)]
     assert pr.desequilibre(jambes(12, 1.2), profil) > pr.desequilibre(jambes(8, 1.6), profil)

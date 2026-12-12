@@ -659,7 +659,6 @@ def main(argv=None):
     p_live.add_argument("--run-id", type=int, help="limite au run (défaut : tous les runs en attente)")
     p_envoi = sous.add_parser("envoyer", help="envoie sur Telegram les coupons déjà calculés d'un run")
     p_envoi.add_argument("--run-id", type=int, help="numéro du run (défaut : dernier run terminé)")
-    p_envoi.add_argument("--coupons", default="", help="numéros de coupons à envoyer, séparés par des virgules (défaut : tous ceux du run)")
     p_envoi.add_argument("--forcer", action="store_true", help="renvoie même si déjà envoyé")
     p_appr = sous.add_parser("apprendre", help="étudie les erreurs des jours jugés et alimente la mémoire de l'agent")
     p_appr.add_argument("--jour", help="AAAA-MM-JJ : étudie ce jour seulement")
@@ -674,7 +673,6 @@ def main(argv=None):
     sous.add_parser("tester-api", help="vérifie l'Edge Function api en ligne (jeton du Vault)")
     sous.add_parser("modeles-gratuits", help="liste les modèles gratuits d'OpenRouter (identifiants exacts)")
     sous.add_parser("tester-ia", help="teste les clés Groq, Gemini et OpenRouter avec une vraie réponse")
-    sous.add_parser("tester-modeles-gratuits", help="appelle chaque modèle gratuit (Groq + Gemini, puis OpenRouter) et rapporte statut, durée et JSON, par groupe")
     p_backfill = sous.add_parser("backfill", help="télécharge l'historique d'une ligue (API-Football) pour le moteur")
     p_backfill.add_argument("--ligue", type=int, required=True, help="identifiant de ligue API-Football")
     p_backfill.add_argument("--saisons", type=str, required=True, help="saisons séparées par des virgules, ex. 2022,2023,2024")
@@ -688,9 +686,6 @@ def main(argv=None):
         return tache_modeles_gratuits(args)
     if args.tache == "tester-ia":
         return tache_tester_ia(args)
-    if args.tache == "tester-modeles-gratuits":
-        from app.modeles_gratuits import tache_tester_modeles_gratuits
-        return tache_tester_modeles_gratuits(args)
     if args.tache == "verifier" and args.si_du:
         # Avant init_db : un passage « rien à faire » ne doit ni modifier le schéma ni appeler l'API.
         with SessionLocal() as db:

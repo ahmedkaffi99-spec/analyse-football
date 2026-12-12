@@ -40,7 +40,7 @@ class TestValeurParDefautInchangee:
         # Reproduit le test déjà existant (test_backtest_production.py) : non-régression
         # explicite sur la valeur par défaut, pour que ce correctif ne puisse jamais la faire
         # dériver silencieusement.
-        assert ae.POIDS_MARCHE == 0.80
+        assert ae.POIDS_MARCHE == 0.65
 
 
 class TestSurchargeReversible:
@@ -51,7 +51,7 @@ class TestSurchargeReversible:
         # Test séparé, exécuté après un test utilisant la fixture ci-dessus (ordre de
         # déclaration) : si la restauration de la fixture avait le même bug que celui corrigé
         # ici, ae.POIDS_MARCHE resterait à 0.0 et ce test échouerait.
-        assert ae.POIDS_MARCHE == 0.80
+        assert ae.POIDS_MARCHE == 0.65
 
     def test_poids_marche_a_zero_rend_la_probabilite_purement_modele(self, poids_marche_a_zero):
         """Avec POIDS_MARCHE=0, evaluer_marches_toutes doit renvoyer EXACTEMENT la probabilité

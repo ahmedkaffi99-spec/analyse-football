@@ -231,11 +231,9 @@ def test_familles_couvrables_limitees_par_le_nombre_de_matchs():
     assert st._nb_familles_couvrables(catalogue) == 3      # mais 3 matchs, un pari par match
 
 
-def test_familles_en_diversite_souhaitee_n_empechent_plus_un_coupon_incomplet():
-    """15/12/2026 : « toutes familles » = diversité SOUHAITÉE, non bloquante. Un coupon qui couvre moins que le maximum faisable est accepté ; l'écart est seulement noté dans les calculs."""
-    acceptes, problemes, calculs = _valider(["Double Chance", "Total Corners"], {"familles_obligatoires": True})
-    assert "p" in acceptes and not problemes
-    assert any("diversité des familles incomplète" in c and "il en faut au moins 3" in c for c in calculs)
+def test_familles_obligatoires_refuse_un_coupon_qui_couvre_moins_que_le_maximum_faisable():
+    acceptes, problemes, _ = _valider(["Double Chance", "Total Corners"], {"familles_obligatoires": True})
+    assert not acceptes and "il en faut au moins 3" in problemes[0]
 
 
 def test_familles_obligatoires_accepte_le_maximum_faisable():

@@ -111,9 +111,7 @@ choisis librement selon le niveau de risque du profil.
 (annoncés dans la mission), un seul pari par match et par event dans un coupon, la règle de répétition des matchs entre coupons annoncée plus haut, \
 jamais le même pari exact ni deux coupons identiques. Un même pari ne figure que dans UN coupon du jour, tous runs confondus (ceux déjà pris par un autre run \
 ne sont plus dans le catalogue), et un coupon contient AU PLUS 4 paris « moins de buts d'une équipe » (Under sur Total Équipe 1 ou 2) : ces paris sont corrélés, \
-complète avec d'autres types (handicap, double chance, total du match, buts de l'autre équipe). VARIE LES FAMILLES DE MARCHÉS : au plus 1/3 des jambes en Handicap \
-(classique et asiatique), au plus 1/3 en double chance / résultat et au plus la moitié en Total buts (match ou équipe) ; le reste en corners, cartons, BTTS, pair/impair, tirs ou autres familles présentes \
-dans le catalogue. FIABILITÉ (mesurée sur 1 976 jambes jugées) : un edge ÉLEVÉ (> 5 %) est SUSPECT, ces paris réussissent bien moins que leur probabilité annoncée (edge >= 8 % : 53 % réels pour 65 % annoncés) ; les cotes >= 1.6 aussi (50 % réels pour 62 % annoncés) : au plus UNE jambe de cote >= 1.6 par coupon Prudent ou Équilibré. Les paris de cote < 1.6 sont fiables. Prudent et Équilibré : 8 jambes au maximum (aucun coupon de 11 jambes ou plus n'a jamais gagné). HANDICAP : quand tu en prends un, préfère le côté PRUDENT avec un handicap positif de l'équipe visée (ex. « Porto +2 » à 1.35, « Bodø +1 » à 1.30 ; sur 1xBet chaque équipe affiche sa propre ligne, « 2 (1) » = extérieur +1) dans la zone de cote 1.30–1.80, plutôt qu'un handicap négatif d'un favori (cote > 2) ou une cote < 1.20. Chaque profil doit obtenir SON coupon : un match peut resservir dans un autre coupon avec un pari \
+complète avec d'autres types (handicap, double chance, total du match, buts de l'autre équipe). Chaque profil doit obtenir SON coupon : un match peut resservir dans un autre coupon avec un pari \
 différent, donc les matchs ne manquent pas ; ne t'abstiens sur un profil que si AUCUNE combinaison du catalogue ne respecte ses règles, jamais pour éviter de \
 réfléchir ni pour forcer des paris moyens.
 - MÉMOIRE D'APPRENTISSAGE (demande explicite du 06/11/2026 : « une mémoire pour étudier les erreurs d'hier, devenir pro \
@@ -316,26 +314,6 @@ def _effort_openrouter():
     return EFFORT if EFFORT in ("low", "medium", "high") else "high"
 
 
-# Groupes de modèles GRATUITS proposés comme pilote (14/12/2026, formulaire « Modèle qui pilote » : groupe-a / groupe-b). Un groupe essaie ses modèles DANS L'ORDRE (le premier qui répond
-# garde la main pour la suite du run) et ne sort jamais de son groupe ; aucun repli vers DeepSeek ni vers l'autre groupe. Modèles retenus d'après le test réel « test-modeles-gratuits » du
-# 14/12/2026 (un modèle gratuit peut disparaître ou saturer d'un jour à l'autre). Les trois fournisseurs parlent le format OpenAI avec outils. Coût compté 0 (offres gratuites).
-URL_OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
-URL_GEMINI_OPENAI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-URL_GROQ = "https://api.groq.com/openai/v1/chat/completions"
-GROUPES_GRATUITS = {
-    "groupe-a": (("Gemini", URL_GEMINI_OPENAI, "GEMINI_API_KEY", "gemini-3.7-flash", {}),
-                 ("Groq", URL_GROQ, "GROQ_API_KEY", "openai/gpt-oss-120b", {"reasoning_effort": "low"})),
-    "groupe-b": tuple(("OpenRouter", URL_OPENROUTER, "OPENROUTER_API_KEY", m, {"reasoning": {"effort": "low"}})
-                      for m in ("nvidia/nemotron-3.5-super-vl:free", "meta/muse-ember-1.1:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "~recursive/flint-latest:free", "openrouter/free")),
-}
-
-
-def _groupe_gratuit():
-    """'groupe-a' | 'groupe-b' si le pilote du run est un groupe de modèles gratuits, sinon None."""
-    nom = (os.getenv("PILOTE_MODELE") or "").strip()
-    return nom if nom in GROUPES_GRATUITS else None
-
-
 def _fournisseurs_secours():
     """[(nom, url, cle, modele, extras)] : le SEUL fournisseur imposé pour ce run, ou []. AUCUN REPLI (07/11/2026, demande du propriétaire : « aucun repli, laisse les modèles
     travailler indépendamment ») : un modèle qui échoue fait échouer le run avec sa vraie cause, jamais une bascule vers un autre modèle ou fournisseur (Groq, Gemini,
@@ -343,14 +321,6 @@ def _fournisseurs_secours():
     - pilote imposé (PILOTE_MODELE : GPT, Gemini, Claude...) : ce modèle OpenRouter, rien d'autre ;
     - AGENT_FOURNISSEUR_PRINCIPAL=openrouter (réglage explicite) : DeepSeek via OpenRouter, rien d'autre ;
     - sinon : [] (le pilote est l'API officielle DeepSeek, gérée dans _appel_api)."""
-    groupe = _groupe_gratuit()
-    if groupe:
-        courses = [(nom, url, os.getenv(var, "").strip(), modele, extras) for nom, url, var, modele, extras in GROUPES_GRATUITS[groupe] if os.getenv(var, "").strip()]
-        choix = _secours.get("choix")
-        if choix and choix in courses:      # le dernier modèle qui a répondu passe en premier (pas de nouvel essai des modèles déjà en échec à chaque étape)
-            courses.remove(choix)
-            courses.insert(0, choix)
-        return courses
     cle = os.getenv("OPENROUTER_API_KEY")
     if (os.getenv("PILOTE_MODELE") or "").strip():
         if cle:
@@ -365,8 +335,6 @@ def _fournisseurs_secours():
 
 def _secours_d_emblee():
     """True si le fournisseur du run est un fournisseur OpenRouter IMPOSÉ (pilote choisi ou réglage explicite), et non l'API officielle DeepSeek."""
-    if _groupe_gratuit():
-        return bool(_fournisseurs_secours())
     if (os.getenv("PILOTE_MODELE") or "").strip():
         return bool(os.getenv("OPENROUTER_API_KEY"))
     return FOURNISSEUR_PRINCIPAL == "openrouter" and bool(_cle_openrouter())
@@ -387,27 +355,14 @@ def _messages_pour_secours(messages):
 
 
 def _appel_fournisseur_impose(messages, max_tokens, outils_schemas=None, poster=requests.post, pause=time.sleep):
-    """Appelle le fournisseur imposé : UN seul modèle, ou, pour un groupe gratuit (groupe-a / groupe-b), les modèles du groupe dans l'ordre jusqu'à la première réponse. Jamais en dehors du groupe."""
+    """Appelle LE fournisseur imposé (jamais un autre). Relances du MÊME fournisseur : 429, 5xx, délai et réseau (5 essais, attente croissante) ; HTTP 402 « crédits
+    insuffisants pour cette requête » : max_tokens réduit de moitié jusqu'au plancher MAX_TOKENS_PLANCHER (8 192) car la réserve de crédits est calculée sur max_tokens ; au plancher, nouvel échec immédiat. Tout autre échec, ou l'absence
+    de fournisseur imposé, lève une erreur qui nomme le modèle et la cause réelle : aucune bascule."""
     courses = _fournisseurs_secours()
     if not courses:
         raise RuntimeError("Aucun fournisseur disponible pour ce modèle (clé absente) — aucun repli vers un autre modèle"
                            + (f" | cause initiale : {_secours['cause_principale']}" if _secours.get("cause_principale") else ""))
-    essais = courses if _groupe_gratuit() else courses[:1]
-    erreurs = []
-    for course in essais:
-        try:
-            return _appel_une_course(course, messages, max_tokens, outils_schemas, poster, pause)
-        except RuntimeError as e:
-            erreurs.append(str(e))
-            if len(essais) > 1 and course is not essais[-1]:
-                print(f"      ↪️ {course[0]}/{course[3]} indisponible — modèle suivant du groupe")
-    raise RuntimeError(erreurs[0] if len(erreurs) == 1 else " || ".join(e[:260] for e in erreurs))
-
-
-def _appel_une_course(course, messages, max_tokens, outils_schemas=None, poster=requests.post, pause=time.sleep):
-    """Appelle LE fournisseur imposé (jamais un autre). Relances du MÊME fournisseur : 429, 5xx, délai et réseau (5 essais, attente croissante) ; HTTP 402 « crédits
-    insuffisants pour cette requête » : max_tokens réduit de moitié jusqu'au plancher MAX_TOKENS_PLANCHER (8 192) car la réserve de crédits est calculée sur max_tokens ; au plancher, nouvel échec immédiat. Tout autre échec, ou l'absence
-    de fournisseur imposé, lève une erreur qui nomme le modèle et la cause réelle : aucune bascule."""
+    course = courses[0]
     nom, url, cle, modele, extras = course
     propres = _messages_pour_secours(messages)
     jetons = min(max_tokens, MAX_TOKENS_SECOURS)
@@ -500,8 +455,6 @@ def _cout_appel(usage):
         prix_in, prix_out = float(os.getenv("DEEPSEEK_PRIX_ENTREE_USD_M") or 0), float(os.getenv("DEEPSEEK_PRIX_SORTIE_USD_M") or 0)
     except ValueError:
         prix_in = prix_out = 0.0
-    if _groupe_gratuit():
-        return 0.0      # offres gratuites (groupe-a / groupe-b) : aucun coût compté
     import budget_ia
     if not prix_in and not prix_out and not _secours.get("actif"):
         # API DeepSeek officielle sans coût renvoyé : estimation avec des prix DeepSeek approchants (remplaçables par DEEPSEEK_PRIX_*), et non les prix prudents d'un
@@ -893,26 +846,11 @@ def executer(mission=None, telegram=True, profils=None, ignorer_diversite_croise
         resultat_profil = acceptes[profil["cle"]]
         etat["strategies"][profil["cle"]] = str(strategie or "")[:400]
         selections = resultat_profil.get("selections") or []
-        # Abstention assouplie (15/12/2026) : une PREMIÈRE abstention n'est pas acceptée ; les règles du profil sont assouplies (au plus 2 jambes de cote >= 1.6, bande de cote totale élargie
-        # de -15 % / +20 %) et l'IA recompose une fois. Une seconde abstention est acceptée telle quelle. Le profil Gainer (niveau « risque ») est EXCLU de l'assouplissement (15/12/2026 : il n'en tire aucun bénéfice mesurable). Le coupon assoupli le dit sur Telegram. SOUPLESSE_ABSTENTION=non désactive.
-        if not selections and not profil.get("souple") and profil.get("niveau_risque") != "risque" and (os.getenv("SOUPLESSE_ABSTENTION") or "oui").strip().lower() not in ("non", "0", "false", "no"):
-            souple = dict(profil, souple=True, max_jambes_cote_haute=2)
-            if profil.get("cote_totale_min"):
-                souple["cote_totale_min"] = round(profil["cote_totale_min"] * 0.85, 2)
-            if profil.get("cote_totale_max"):
-                souple["cote_totale_max"] = round(profil["cote_totale_max"] * 1.2, 2)
-            etat["profils"][etat["profil_index"]] = souple
-            return {"valide": False, "problemes": [
-                "Abstention NON acceptée d'emblée : les règles de ce profil sont ASSOUPLIES (jusqu'à 2 paris de cote >= 1.6, bande de cote totale "
-                f"{souple.get('cote_totale_min')} à {souple.get('cote_totale_max')}). Recompose un coupon avec le catalogue et les règles assouplies ; "
-                "si aucune combinaison de paris fiables n'est possible, abstiens-toi de nouveau (jambes vide) : cette seconde abstention sera acceptée."]}
         if selections:
             # Message Telegram court (demande du 22/10/2026) : une ligne par jambe, ni stratégie ni guide.
             cote_totale, _ = ae.calculer_stats_combine(selections)
-            note_souple = (f"\n\n⚠️ Coupon aux règles assouplies (bande {profil.get('cote_totale_min')}–{profil.get('cote_totale_max')}, jusqu'à 2 paris de cote >= 1.6) : "
-                           "les règles strictes n'ont trouvé aucune combinaison.") if profil.get("souple") else ""
             etat["textes"].append(f"*{profil['nom']} — cote {cote_totale}* ({len(selections)} jambes)\n\n"
-                                  f"{ae.rediger_ticket_court(selections)}{note_souple}")
+                                  f"{ae.rediger_ticket_court(selections)}")
             journaliser_coupon_valide(profil, selections, cote_totale)
         else:
             texte = f"_{resultat_profil.get('abstention') or 'Aucun pari jugé défendable pour ce profil.'}_"
@@ -976,9 +914,6 @@ def executer(mission=None, telegram=True, profils=None, ignorer_diversite_croise
         if gagnant and gagnant != "pilote":
             return gagnant
         impose = (os.getenv("PILOTE_MODELE") or "").strip()
-        if _groupe_gratuit():
-            choix = _secours.get("choix")
-            return f"{choix[0]}/{choix[3]}" if choix else impose
         if impose:
             return impose
         return MODELE_OPENROUTER_DEEPSEEK if _secours_d_emblee() else f"{MODELE} (API DeepSeek)"
@@ -1174,7 +1109,7 @@ def executer(mission=None, telegram=True, profils=None, ignorer_diversite_croise
         pilote_impose = (os.getenv("PILOTE_MODELE") or "").strip()
         choix = _secours.get("choix")
         route = (f"{choix[0]}/{choix[3]}" if _secours.get("actif") and choix else ("DeepSeek/" + MODELE))
-        resultat["journal"]["modele_pilote"] = (f"{pilote_impose} ({route})" if _groupe_gratuit() and _secours.get("actif") and choix else pilote_impose) or (f"deepseek ({MODELE})")
+        resultat["journal"]["modele_pilote"] = pilote_impose or (f"deepseek ({MODELE})")
         resultat["journal"]["route_pilote"] = route
     if etat.get("composition") and isinstance(resultat.get("journal"), dict):
         resultat["journal"]["composition"] = etat["composition"]

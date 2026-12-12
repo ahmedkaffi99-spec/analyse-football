@@ -35,7 +35,7 @@ def expliquer_marche(categorie, selection_brute, handicap):
     (une seule équipe) — c'est la confusion que le LLM faisait en improvisant ce texte lui-même."""
     sel = (selection_brute or "").lower()
 
-    if categorie in ("Total", "Total Équipe 1", "Total Équipe 2", "Total Corners", "Total Cartons", "Total Cartons (tous)",
+    if categorie in ("Total", "Total Équipe 1", "Total Équipe 2", "Total Corners", "Total Cartons",
                       "Total Cartons Équipe 1", "Total Cartons Équipe 2",
                       "Total Fautes", "Total Tirs", "Total Tirs Cadrés", "Total Hors-jeux"):
         sens = "inférieur" if "under" in sel else "supérieur"
@@ -45,8 +45,7 @@ def expliquer_marche(categorie, selection_brute, handicap):
                                 "onglet Total équipe 1 / Total buts équipe domicile"),
             "Total Équipe 2": ("le nombre de buts marqués par l'ÉQUIPE 2 (extérieure) SEULE — pas le match entier",
                                 "onglet Total équipe 2 / Total buts équipe extérieure"),
-            # 14/12/2026 : onglets nommés comme dans l'application 1xBet (captures du 09/12/2026, interface anglaise) : Corners, Yellow Cards, Cards, Fouls, Offsides, Shots On Target ; dans chacun, sections Total, Total 1, Total 2, Handicap.
-            "Total Corners": ("le nombre total de corners du match", "onglet Corners / Total"),
+            "Total Corners": ("le nombre total de corners du match", "onglet Corners / Total corners"),
             # "Total Cartons" = cartons JAUNES uniquement — confirmé le 03/10/2026 par capture
             # d'écran 1xBet (onglet "Yellow Cards", aucun marché carton rouge n'existe sur
             # 1xBet) : cohérent avec calculer_mu_cartons_depuis_stats_detaillees, qui exclut
@@ -56,16 +55,14 @@ def expliquer_marche(categorie, selection_brute, handicap):
             # Total 1/Total 2 (demande explicite du 03/10/2026, capture d'écran 1xBet) : cartons
             # JAUNES d'UNE SEULE équipe, jamais le total du match — même distinction Équipe 1/2
             # que pour les buts ci-dessus.
-            # « Cards » (onglet distinct de « Yellow Cards » sur 1xBet, capture du 09/12/2026) : TOUS les cartons du match, jaunes + rouges.
-            "Total Cartons (tous)": ("le nombre TOTAL de cartons du match (jaunes + rouges)", "onglet Cards / Total (PAS l'onglet Yellow Cards)"),
             "Total Cartons Équipe 1": ("le nombre de cartons JAUNES reçus par l'ÉQUIPE 1 (domicile) SEULE — "
                                         "pas le match entier", "onglet Yellow Cards / Total 1"),
             "Total Cartons Équipe 2": ("le nombre de cartons JAUNES reçus par l'ÉQUIPE 2 (extérieure) SEULE — "
                                         "pas le match entier", "onglet Yellow Cards / Total 2"),
-            "Total Fautes": ("le nombre total de fautes commises du match", "onglet Fouls / Total"),
-            "Total Tirs": ("le nombre total de tirs (cadrés + non cadrés) du match", "onglet Shots / Total"),
-            "Total Tirs Cadrés": ("le nombre total de tirs CADRÉS du match", "onglet Shots On Target / Total"),
-            "Total Hors-jeux": ("le nombre total de hors-jeux du match", "onglet Offsides / Total"),
+            "Total Fautes": ("le nombre total de fautes commises du match", "onglet Fautes / Total fautes"),
+            "Total Tirs": ("le nombre total de tirs (cadrés + non cadrés) du match", "onglet Tirs / Total tirs"),
+            "Total Tirs Cadrés": ("le nombre total de tirs CADRÉS du match", "onglet Tirs cadrés / Shots on target"),
+            "Total Hors-jeux": ("le nombre total de hors-jeux du match", "onglet Hors-jeux / Offsides"),
         }
         objet, onglet = objet_par_categorie[categorie]
         return f"{objet} doit être {sens} à {handicap}", onglet
@@ -103,28 +100,6 @@ def expliquer_marche(categorie, selection_brute, handicap):
         cote_txt = "domicile" if sel in ("home", "1") else "extérieure"
         return (f"l'équipe {cote_txt} doit gagner (en cas de match nul, la mise est intégralement remboursée)",
                 "onglet Nul remboursé (Draw No Bet)")
-
-    if categorie in ("Pair/Impair Équipe 1", "Pair/Impair Équipe 2"):
-        num = "1" if categorie.endswith("1") else "2"
-        cote_txt = "domicile" if num == "1" else "extérieure"
-        parite = "IMPAIR (1, 3, 5, ...)" if sel == "odd" else "PAIR (0, 2, 4, ...)"
-        return f"le nombre de buts de l'ÉQUIPE {num} ({cote_txt}) SEULE doit être {parite}", f"{'Home' if num == '1' else 'Away'} Odd/Even"
-
-    if categorie == "Pair/Impair Corners":
-        parite = "IMPAIR (1, 3, 5, ...)" if sel == "odd" else "PAIR (0, 2, 4, ...)"
-        return f"le nombre total de corners du match doit être {parite}", "onglet Corners / Odd/Even"
-
-    if categorie == "Corners 1X2":
-        guide = {"1": "l'équipe à domicile doit obtenir PLUS de corners que l'extérieure", "x": "les deux équipes doivent obtenir autant de corners",
-                 "2": "l'équipe extérieure doit obtenir PLUS de corners que le domicile"}.get(sel, f"corners 1x2 : {selection_brute}")
-        return guide, "onglet Corners / 1x2"
-
-    if categorie == "Corners Double Chance":
-        sel_norm = re.sub(r"[^a-z0-9]", "", sel)
-        guide = {"1x": "le domicile doit obtenir autant de corners OU plus que l'extérieur", "x2": "l'extérieur doit obtenir autant de corners OU plus que le domicile",
-                 "2x": "l'extérieur doit obtenir autant de corners OU plus que le domicile",
-                 "12": "une des deux équipes doit obtenir PLUS de corners (pas d'égalité)"}.get(sel_norm, f"corners double chance : {selection_brute}")
-        return guide, "onglet Corners / Double Chance"
 
     if categorie == "Pair/Impair":
         if sel == "odd":
@@ -316,13 +291,8 @@ def _libelle_pari_court(selection_finale):
     if categorie == "BTTS":
         return "Les deux équipes marquent : " + ("Oui" if sel_norm in ("yes", "oui") else "Non")
     if categorie.startswith("Handicap") and sel_norm in ("1", "2") and ligne is not None:
-        valeur = (float(ligne) if sel_norm == "1" else -float(ligne)) + 0.0   # ligne exprimée côté domicile ; « + 0.0 » évite « -0 »
-        unite = {"Handicap Corners": "corners", "Handicap Cartons": "cartons jaunes", "Handicap Fautes": "fautes",
-                 "Handicap Tirs": "tirs", "Handicap Tirs Cadrés": "tirs cadrés",
-                 "Handicap Hors-jeux": "hors-jeux"}.get(categorie)
-        # 15/12/2026 : le handicap de corners/cartons/… doit nommer son unité, sinon il se lit comme un handicap de buts.
-        suite = f"handicap de {unite}" if unite else ("handicap asiatique" if categorie == "Handicap Asiatique" else "handicap")
-        return f"{domicile if sel_norm == '1' else exterieur} {valeur:+g} ({suite})"
+        valeur = float(ligne) if sel_norm == "1" else -float(ligne)   # ligne exprimée côté domicile
+        return f"{domicile if sel_norm == '1' else exterieur} {valeur:+g} (handicap)"
     return f"{marche_txt} : {sel}"
 
 
@@ -332,11 +302,7 @@ def rediger_ticket_court(selections_finales):
     puis le pari en français et la cote — sans guide, probabilité ni justification."""
     blocs = []
     for i, s in enumerate(selections_finales, start=1):
-        p = s["pick"]
-        # 14/12/2026 : la cote d'un marché complété par Bet365 (tirs, hors-jeux, fautes que le flux 1xBet ne transmet plus) n'est PAS celle de 1xBet : le ticket le dit sur la ligne même.
-        bet365 = "[Bet365]" in str(p.get("marche") or "") or "[Bet365]" in str(p.get("marche_affichage") or "")
-        mention = " ⚠️ cote Bet365, pas 1xBet : à vérifier" if bet365 else ""
-        blocs.append(f"{i}. {s['match']}\n    {_libelle_pari_court(s)} @{p['cote']}{mention}")
+        blocs.append(f"{i}. {s['match']}\n    {_libelle_pari_court(s)} @{s['pick']['cote']}")
     return "\n".join(blocs)
 
 

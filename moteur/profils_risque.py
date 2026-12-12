@@ -41,12 +41,6 @@ MAX_JAMBES_REMPLISSAGE = int(_lire("MAX_JAMBES_REMPLISSAGE", 2))
 # faisait tomber plusieurs coupons d'un coup). Variable MAX_JAMBES_UNDER_EQUIPE ; 0 = pas de plafond ; un profil peut fixer « max_under_equipe ».
 MAX_JAMBES_UNDER_EQUIPE = int(_lire("MAX_JAMBES_UNDER_EQUIPE", 4))
 
-# Mix de marchés (14/12/2026, étude : depuis le 14/11 Handicap + Handicap asiatique = 38 % des jambes, Total buts match + équipe = 45 %, le reste presque absent).
-# Part maximale des jambes d'un coupon par famille : handicap (classique et asiatique) 1/3, buts (totaux du match et d'une équipe) 1/2. Minimum 2 jambes par famille
-# (comme la diversité famille/sens). Variables PART_MAX_HANDICAP / PART_MAX_BUTS ; 0 ou 1 = pas de plafond.
-PART_MAX_FAMILLE = {"handicap": _lire("PART_MAX_HANDICAP", 0.34), "buts": _lire("PART_MAX_BUTS", 0.5),
-                    "resultat": _lire("PART_MAX_RESULTAT", 0.34)}   # 15/12/2026 : double chance / draw no bet / résultat 1X2 : au plus 1/3 des jambes (run 386 : 4 doubles chances sur 8)
-
 _SENS_MOTS = (("over", ("over", "plus")), ("under", ("under", "moins")), ("yes", ("yes", "oui")), ("no", ("no", "non")))
 
 
@@ -110,46 +104,14 @@ def diversite_ok(jambes, part_max=PART_MAX_MEME_FAMILLE_SENS):
     return max(comptes.values()) <= plafond
 
 
-def nb_par_famille(jambes):
-    comptes = {}
-    for j in jambes:
-        f = famille(j.get("categorie"))
-        comptes[f] = comptes.get(f, 0) + 1
-    return comptes
-
-
-def plafond_famille(famille_nom, n, profil=None):
-    """Nombre maximal de jambes de la famille dans un coupon de n jambes (None = pas de plafond). Un profil peut fixer « part_max_famille » {famille: part}."""
-    part = ((profil or {}).get("part_max_famille") or PART_MAX_FAMILLE).get(famille_nom)
-    if not part or part >= 1 or n < 3:
-        return None
-    return max(2, math.floor(part * n + 1e-9))
-
-
-def familles_en_exces(jambes, profil=None):
-    """[(famille, nombre, plafond)] des familles (handicap, buts) qui dépassent leur part maximale du coupon."""
-    n = len(jambes)
-    return [(f, k, plafond_famille(f, n, profil)) for f, k in nb_par_famille(jambes).items()
-            if plafond_famille(f, n, profil) is not None and k > plafond_famille(f, n, profil)]
-
-
 def plafond_under_equipe(profil=None):
     return (profil or {}).get("max_under_equipe", MAX_JAMBES_UNDER_EQUIPE)
-
-
-def nb_cote_haute(jambes, seuil=1.6):
-    return sum(1 for j in jambes if (j.get("cote") or 0) >= seuil)
-
-
-def cote_haute_en_exces(jambes, profil=None):
-    maximum = (profil or {}).get("max_jambes_cote_haute")
-    return maximum is not None and nb_cote_haute(jambes, (profil or {}).get("cote_haute_seuil", 1.6)) > maximum
 
 
 def combo_admissible(jambes, profil=None):
     """Règles de construction d'un coupon appliquées jambe après jambe par les moteurs : diversité famille/sens ET plafond de « moins de buts d'une équipe » (14/11/2026)."""
     plafond = plafond_under_equipe(profil)
-    return diversite_ok(jambes) and not (plafond and nb_under_equipe(jambes) > plafond) and not familles_en_exces(jambes, profil) and not cote_haute_en_exces(jambes, profil)
+    return diversite_ok(jambes) and not (plafond and nb_under_equipe(jambes) > plafond)
 
 
 def nb_paires_correlees(jambes):
@@ -236,10 +198,6 @@ def regles_coupon(jambes, niveau=None, profil=None):
             problemes.append(f"{j.get('match')} : {raison}")
     if not diversite_ok(jambes):
         problemes.append("trop de jambes de la même famille et du même sens")
-    for f, k, plafond_f in familles_en_exces(jambes, profil):
-        problemes.append(f"{k} jambes de la famille « {f} » : maximum {plafond_f} sur {len(jambes)} (varie avec Double Chance, corners, BTTS, buts d'une équipe, etc.)")
-    if cote_haute_en_exces(jambes, profil):
-        problemes.append(f"{nb_cote_haute(jambes, profil.get('cote_haute_seuil', 1.6))} jambes de cote >= {profil.get('cote_haute_seuil', 1.6):g} : maximum {profil['max_jambes_cote_haute']} pour ce profil")
     plafond_under = plafond_under_equipe(profil)
     if plafond_under and nb_under_equipe(jambes) > plafond_under:
         problemes.append(f"{nb_under_equipe(jambes)} jambes « moins de buts d'une équipe » : maximum {plafond_under} par coupon (complète avec d'autres types de paris)")
