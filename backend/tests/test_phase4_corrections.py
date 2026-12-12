@@ -102,6 +102,9 @@ def test_autre_run_en_cours_detecte_seulement_un_run_plus_ancien_et_recent():
 
 
 def test_run_simultane_s_abstient_sans_rien_depenser(monkeypatch):
+    # Sur GitHub Actions, GITHUB_RUN_ID est défini et tache_run désactive volontairement la garde DB (le groupe de concurrence du workflow sérialise déjà les runs) :
+    # le test simule l'environnement hors GitHub (Termux/API), seul cas où la garde reste active.
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
     with SessionLocal() as db:
         premier = _run(db, "en_cours", quand=datetime.now(timezone.utc) - timedelta(minutes=5))
     monkeypatch.setattr(taches, "executer_run", lambda *a, **k: pytest.fail("un run concurrent ne doit rien exécuter"))
@@ -302,3 +305,9 @@ def test_le_workflow_ne_contient_plus_de_chat_telegram_en_dur():
         assert "1446772592" not in _charger(nom)[1]
     env = _charger("pipeline-quotidien.yml")[0]["jobs"]["run"]["env"]
     assert "vars.TELEGRAM_CHAT_IDS_SUPPLEMENTAIRES" in env["TELEGRAM_CHAT_IDS_SUPPLEMENTAIRES"]
+
+
+def test_commande_envoyer_accepte_l_option_coupons():
+    """Le workflow envoyer-telegram.yml passe --coupons : l'option doit exister (elle manquait, exit code 2 du 09/12/2026)."""
+    import inspect
+    assert '"--coupons"' in inspect.getsource(taches)
