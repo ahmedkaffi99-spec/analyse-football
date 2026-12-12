@@ -141,3 +141,15 @@ def test_etude_sans_probabilite_n_ecrit_jamais_none_pour_cent():
         db.commit()
         texte = apprentissage.etudier_jour(db, jour, avec_ia=False)
         assert "None" not in texte and "probabilité non enregistrée" in texte
+
+
+def test_memoire_donne_cote_edge_ecart_et_taille_des_coupons():
+    """15/12/2026 : la mémoire injecte aussi la fiabilité par cote et par edge, signale les tranches « trop optimistes » et le taux de réussite des coupons selon leur taille."""
+    jour = date.today() - timedelta(days=1)
+    with SessionLocal() as db:
+        _jour_avec_resultats(db, jour, ["gagne", "perdu", "perdu", "gagne", "perdu", "perdu"])
+        texte = apprentissage.memoire_pour_prompt(db)
+        assert "cote 1,30-1,50" in texte and "edge 0 à 3 %" in texte
+        assert "TROP OPTIMISTE" in texte                         # 78 % annoncés pour 33,3 % réels
+        assert "Coupons de 6 jambes ou moins : 0 gagné(s) sur 1" in texte
+        assert "60 derniers jours" in texte

@@ -18,6 +18,9 @@ from app.services.envoyes import condition_coupon_envoye
 
 TRANCHES_PROBA = ((0, 60, "moins de 60 %"), (60, 70, "60-70 %"), (70, 80, "70-80 %"), (80, 101, "80 % et plus"))
 TRANCHES_COTE = ((0, 1.3, "cote < 1,30"), (1.3, 1.5, "cote 1,30-1,50"), (1.5, 2.0, "cote 1,50-2,00"), (2.0, 10**6, "cote 2,00 et plus"))
+TRANCHES_EDGE = ((-10**6, 0, "edge négatif"), (0, 3, "edge 0 à 3 %"), (3, 8, "edge 3 à 8 %"), (8, 10**6, "edge 8 % et plus"))
+TAILLES_COUPON = ((0, 6, "6 jambes ou moins"), (7, 8, "7-8 jambes"), (9, 10, "9-10 jambes"), (11, 10**6, "11 jambes et plus"))
+JOURS_STATS = 60             # horizon des statistiques glissantes (15/12/2026 : 21 -> 60 jours)
 MIN_ECHANTILLON = 3          # en dessous : aucune leçon tirée (bruit)
 MIN_ECHANTILLON_STATS = 5    # statistiques glissantes affichées à l'agent
 LONGUEUR_ETUDE_MAX = 1400
@@ -61,7 +64,7 @@ def statistiques(jambes):
     """Fiabilité réelle par tranche de probabilité annoncée, par tranche de cote et par catégorie."""
     def vide():
         return {"n": 0, "gagnees": 0, "n_proba": 0, "proba_annoncee_somme": 0.0}
-    par_proba, par_cote, par_categorie = defaultdict(vide), defaultdict(vide), defaultdict(vide)
+    par_proba, par_cote, par_categorie, par_edge = defaultdict(vide), defaultdict(vide), defaultdict(vide), defaultdict(vide)
     for j in jambes:
         gagne = j.resultat == "gagne"
         cibles = [(par_categorie, j.categorie)]
@@ -69,6 +72,9 @@ def statistiques(jambes):
             cibles.append((par_proba, _tranche(j.proba_modele_pct, TRANCHES_PROBA)))
         if j.cote:
             cibles.append((par_cote, _tranche(j.cote, TRANCHES_COTE)))
+        edge = getattr(j, "edge_pct", None)
+        if edge is not None:
+            cibles.append((par_edge, _tranche(edge, TRANCHES_EDGE)))
         for dico, cle in cibles:
             if cle is None:
                 continue
@@ -86,7 +92,7 @@ def statistiques(jambes):
             if v["n_proba"] < v["n"]:
                 sortie[cle]["sans_proba"] = v["n"] - v["n_proba"]
         return sortie
-    return {"par_proba": finir(par_proba), "par_cote": finir(par_cote), "par_categorie": finir(par_categorie),
+    return {"par_proba": finir(par_proba), "par_cote": finir(par_cote), "par_categorie": finir(par_categorie), "par_edge": finir(par_edge),
             "jambes_jugees": len(jambes), **({"jambes_sans_proba": sum(1 for j in jambes if j.proba_modele_pct is None)}
                                              if any(j.proba_modele_pct is None for j in jambes) else {})}
 
@@ -232,7 +238,35 @@ def etudier_recents(db, jours=7, avec_ia=True, refaire=False):
     return faits
 
 
-def memoire_pour_prompt(db, max_etudes=6, jours_stats=21):
+def statistiques_coupons(db, depuis):
+    """Coupons envoyés et ENTIÈREMENT jugés, regroupés par nombre de jambes : [(libellé, coupons, gagnés)]. Un coupon compte gagné si aucune jambe n'est perdue."""
+    requete = select(Coupon).where(Coupon.jour >= depuis, condition_coupon_envoye())
+    groupes = {nom: [0, 0] for _, _, nom in TAILLES_COUPON}
+    for c in db.scalars(requete):
+        jambes = list(c.jambes)
+        if not jambes or any(j.resultat not in ("gagne", "perdu", "push", "demi_gagne") for j in jambes):
+            continue
+        nom = _tranche(len(jambes), tuple((bas, haut + 1, n) for bas, haut, n in TAILLES_COUPON))
+        if nom:
+            groupes[nom][0] += 1
+            groupes[nom][1] += not any(j.resultat == "perdu" for j in jambes)
+    return [(nom, n, g) for nom, (n, g) in groupes.items() if n]
+
+
+def _ligne_fiabilite(libelle, v):
+    """« libellé : réussite réelle X % (g/n) pour Y % annoncés (trop optimiste de Z points) »."""
+    texte = f"- {libelle} : réussite réelle {v['reussite_pct']} % ({v['gagnees']}/{v['n']})"
+    if v.get("annoncee_pct") is not None:
+        ecart = round(v["annoncee_pct"] - v["reussite_pct"], 1)
+        texte += f" pour {v['annoncee_pct']} % annoncés"
+        if ecart >= 5:
+            texte += f" — TROP OPTIMISTE de {ecart} points"
+        elif ecart <= -5:
+            texte += f" — sous-estimé de {-ecart} points"
+    return texte + "."
+
+
+def memoire_pour_prompt(db, max_etudes=6, jours_stats=JOURS_STATS):
     """Texte de mémoire injecté dans la mission de l'agent ; None si rien n'a encore été appris."""
     # Seules les études d'un jour ayant au moins un coupon RÉELLEMENT envoyé sont relues : une étude bâtie uniquement sur des runs d'essai
     # n'a jamais décrit un résultat réel (Phase 2, 06/11/2026). Les lignes restent en base, simplement ignorées.
@@ -242,20 +276,23 @@ def memoire_pour_prompt(db, max_etudes=6, jours_stats=21):
     depuis = datetime.now(timezone.utc).date() - timedelta(days=jours_stats)
     stats = statistiques(jambes_jugees(db, depuis=depuis))
     lignes = []
-    for tranche, v in sorted(stats["par_proba"].items()):
-        if v["n"] >= MIN_ECHANTILLON_STATS:
-            lignes.append(f"- Jambes annoncées {tranche} : réussite réelle {v['reussite_pct']} % ({v['gagnees']}/{v['n']}), "
-                          f"probabilité annoncée moyenne {v['annoncee_pct']} %.")
+    # 15/12/2026 : fiabilité réelle par probabilité, par COTE, par EDGE et par catégorie (avec l'écart à la probabilité annoncée), plus le taux de réussite des coupons selon leur taille.
+    for cle, titre in (("par_proba", "Jambes annoncées"), ("par_cote", "Jambes de"), ("par_edge", "Jambes à")):
+        for tranche, v in sorted(stats[cle].items()):
+            if v["n"] >= MIN_ECHANTILLON_STATS:
+                lignes.append(_ligne_fiabilite(f"{titre} {tranche}", v))
     for cat, v in sorted(stats["par_categorie"].items(), key=lambda kv: kv[1]["reussite_pct"]):
-        if v["n"] >= MIN_ECHANTILLON_STATS and (v["reussite_pct"] < 45 or v["reussite_pct"] >= 75):
-            lignes.append(f"- Catégorie {cat} : {v['reussite_pct']} % de réussite réelle ({v['gagnees']}/{v['n']}).")
+        if v["n"] >= 2 * MIN_ECHANTILLON_STATS:
+            lignes.append(_ligne_fiabilite(f"Catégorie {cat}", v))
+    for nom, n, g in statistiques_coupons(db, depuis):
+        lignes.append(f"- Coupons de {nom} : {g} gagné(s) sur {n} ({round(100 * g / n)} %).")
     if not etudes and not lignes:
         return None
     blocs = ["MÉMOIRE D'APPRENTISSAGE (études de TES erreurs et réussites des jours précédents, vérifiées sur les résultats réels). "
              "Applique ces leçons : ne répète pas une erreur déjà étudiée ; si une leçon contredit ton analyse d'un match précis, "
              "justifie-le en une phrase."]
     if lignes:
-        blocs.append(f"FIABILITÉ RÉELLE sur les {jours_stats} derniers jours ({stats['jambes_jugees']} jambes jugées) :\n" + "\n".join(lignes))
+        blocs.append(f"FIABILITÉ RÉELLE sur les {jours_stats} derniers jours ({stats['jambes_jugees']} jambes jugées ; « TROP OPTIMISTE » = tu as surestimé cette catégorie, sois plus prudent) :\n" + "\n".join(lignes))
     for e in etudes:
         blocs.append(f"ÉTUDE DU {e.jour.isoformat()} :\n{e.contenu}")
     return "\n\n".join(blocs)
