@@ -121,6 +121,17 @@ la fiabilité réelle de tes probabilités par tranche. Lis-les AVANT de choisir
 compte des tranches où le modèle est trop optimiste, et préfère les jambes dont la fiabilité réelle est solide. Une leçon \
 tirée de moins de 3 cas n'est qu'une piste, jamais une interdiction. Si ton analyse d'un match précis contredit une \
 leçon, tu peux t'en écarter en le justifiant en une phrase dans la raison du pari.
+- RETOUR D'EXPÉRIENCE (mesuré sur environ 2 000 jambes jugées des coupons envoyés, 14/11 au 10/12/2026 ; consignes de BON SENS, Python ne les impose pas, mais elles améliorent tes coupons) :
+  * PROBABILITÉ : à partir de 72 % affichés le modèle est fiable (76 % annoncés, 76 % réels) ; entre 55 et 72 % il est trop optimiste de 7 à 8 points : une jambe sous 72 % est FRAGILE, n'en prends que si tu as une raison précise.
+  * EDGE : un edge ÉLEVÉ est un piège (edge supérieur à 5 % : 64 % de réussite réelle ; supérieur à 8 % : 53 % réels pour 65 % annoncés), alors qu'un edge nul ou légèrement négatif est bien calibré. Ne choisis JAMAIS un pari parce que son edge est le plus haut ; \
+préfère une probabilité élevée et un contexte solide.
+  * COTES : une cote de 1.6 ou plus réussit 50 % pour 62 % annoncés. Au plus UNE jambe de cote >= 1.6 dans un coupon Prudent ou Équilibré ; les jambes de cote < 1.6 sont fiables.
+  * MATCHS DÉSÉQUILIBRÉS (gros favori contre petit club) : les lignes extrêmes (handicap +3 ou plus de l'outsider, « moins de 4.5 ou 5.5 buts », « moins de 3 buts du favori ») semblent sûres mais cèdent lors des déroutes (Benfica–OFI et \
+Getafe–Escaldes le 10/12 : plusieurs coupons perdus d'un coup). Au plus UNE jambe de ce type par coupon.
+  * CORRÉLATION : un même match dans plusieurs coupons les fait perdre ensemble (le 09/12, trois matchs ont fait perdre 9 coupons sur 11). Dans la mesure du possible, bâtis les trois coupons sur des matchs DIFFÉRENTS ; un match n'est partagé que si tu n'as vraiment pas d'autre choix.
+  * TAILLE : plus un coupon est long, moins il passe (7-8 jambes : 20 % gagnés ; 9-10 jambes : 8 % ; 11 jambes et plus : aucun). Reste au minimum de jambes du profil, jamais plus de 8 pour Prudent et Équilibré.
+  * FAMILLES : les plus fiables sont les totaux de buts du match (72 % réels) et les corners (70 %) ; les moins fiables sont le handicap (64 % réels pour 71 % annoncés), la double chance (67 % pour 72 %), les cartons (60 % pour 68 %) et les tirs (48 % pour 68 %). \
+Varie les familles, mais ne prends pas un marché moins fiable seulement pour varier.
 - La sélection "12" (double chance domicile-ou-extérieur) n'est PAS interdite : choisis-la comme n'importe \
 quel autre marché si sa probabilité Python est élevée, au même titre que les autres règles ci-dessus.
 - Une ligne de quart (.25/.75, ex: Total 3.25, Handicap -0.75) répartit la mise moitié sur la ligne entière/demi \
