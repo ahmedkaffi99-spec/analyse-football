@@ -1807,7 +1807,15 @@ def _collecte_recente(date_collecte, maintenant=None):
     return maintenant - collecte < timedelta(minutes=MINUTES_COLLECTE_FRAICHE)
 
 
+def _garder_matchs_commences():
+    """12/12/2026 (run urgent) : GARDER_MATCHS_COMMENCES=1 garde aussi les matchs dont le coup d'envoi est passé (l'utilisateur peut encore parier à ce moment-là) ; variable distincte de
+    FILTRER_MATCHS_COMMENCES (premier filtre, matchs_a_venir.py), que les tests désactivent partout."""
+    return os.getenv("GARDER_MATCHS_COMMENCES", "0").strip().lower() in ("1", "oui", "true", "yes")
+
+
 def _filtrer_coup_envoi_local(matchs_exploitables):
+    if _garder_matchs_commences():
+        return matchs_exploitables
     encore_valables = []
     for m in matchs_exploitables:
         depart = m["oddspapi"].get("start_time") or (m.get("api_football") or {}).get("fixture_date")
@@ -1828,6 +1836,8 @@ def verifier_fraicheur_matchs(matchs_exploitables, date_collecte=None):
     déjà terminés au moment de l'envoi). Revérifie le statut RÉEL juste avant utilisation et
     retire tout match qui n'est plus 'Pre-Game' avec cotes actives. Collecte récente
     (MINUTES_COLLECTE_FRAICHE) : heure de coup d'envoi locale seulement, aucun appel."""
+    if _garder_matchs_commences():
+        return matchs_exploitables
     if not matchs_exploitables:
         return matchs_exploitables
     if _collecte_recente(date_collecte) or not oddspapi_actif():
