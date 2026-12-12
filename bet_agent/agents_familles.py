@@ -44,7 +44,8 @@ FAMILLES = (
     ("buts_equipe", "Buts par équipe / Win To Nil",
      ("Total Équipe 1", "Total Équipe 2", "Over Under Team 1", "Over Under Team 2",
       "Win To Nil Équipe 1", "Win To Nil Équipe 2", "Team 1 Win To Nil", "Team 2 Win To Nil",
-      "Team 1 Clean Sheet", "Team 2 Clean Sheet", "Clean Sheet Équipe 1", "Clean Sheet Équipe 2"),
+      "Team 1 Clean Sheet", "Team 2 Clean Sheet", "Clean Sheet Équipe 1", "Clean Sheet Équipe 2",
+      "Pair/Impair Équipe 1", "Pair/Impair Équipe 2"),
      "Motif observé (n=23, pas encore significatif) : les « Over » d'équipe 1 sont à surveiller. "
      "Les lignes d'équipe à cote > 4 sont des paris longs à faible probabilité."),
     ("btts", "BTTS (les deux équipes marquent)",
@@ -60,7 +61,7 @@ FAMILLES = (
      "Attention : jusqu'au 22/10/2026 un bug d'adaptateur rangeait le côté extérieur sur la mauvaise ligne."),
     ("corners", "Corners",
      ("Total Corners", "Handicap Corners", "Corners - Over Under Full Time",
-      "Total Corners Équipe 1", "Total Corners Équipe 2"),
+      "Total Corners Équipe 1", "Total Corners Équipe 2", "Corners 1X2", "Corners Double Chance", "Pair/Impair Corners"),
      "Handicap Corners EXCLU (mesure réelle dédupliquée n=6 : 33 % réel pour 63 % annoncé). "
      "Total Corners : pas d'écart structurel mesuré."),
     ("cartons", "Cartons",

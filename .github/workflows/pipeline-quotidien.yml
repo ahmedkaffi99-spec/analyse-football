@@ -50,13 +50,13 @@ on:
         type: string
         default: ""
       modele:
-        description: "10. Modèle qui pilote le run : deepseek-openrouter (DeepSeek via l'API OpenRouter, par défaut, un seul modèle sans vote) · deepseek (API officielle DeepSeek) · gpt-6.1-sol. Aucun repli : un modèle qui échoue fait échouer le run"
+        description: "10. Modèle qui pilote le run : deepseek (API officielle de la plateforme DeepSeek, par défaut, sans OpenRouter) · deepseek-openrouter · gpt-6.1-sol (ces deux-là passent par OpenRouter). Aucun repli : un modèle qui échoue fait échouer le run"
         type: choice
         options:
-          - "deepseek-openrouter"
           - "deepseek"
+          - "deepseek-openrouter"
           - "gpt-6.1-sol"
-        default: "deepseek-openrouter"
+        default: "deepseek"
       modele_2:
         description: "11. Second modèle à comparer (optionnel) : il tourne APRÈS le premier, sur la MÊME collecte (mêmes données, un seul appel aux API sportives), sans vote. aucun = un seul modèle"
         type: choice

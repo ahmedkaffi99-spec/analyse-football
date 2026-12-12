@@ -155,6 +155,8 @@ MARCHES_API_FOOTBALL_VALIDES = {
     "Offsides - Over Under Full Time", "Offsides - Over Under Team 1", "Offsides - Over Under Team 2",
     "Corners - Over Under Team 1", "Corners - Over Under Team 2",
     "Shots On Target - Over Under Full Time",
+    # Marchés ajoutés (15/12/2026) : pair/impair, handicap de corners, parité par équipe et des corners, corners 1X2 et double chance.
+    "Odd Even Full Time", "Corners - Handicap", "Odd Even Team 1", "Odd Even Team 2", "Corners - Odd Even", "Corners - 1X2", "Corners - Double Chance",
 }
 
 _appels_odds_api_football_consommes = 0  # compteur réel, jamais estimé — voir rapport de run

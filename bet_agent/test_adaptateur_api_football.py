@@ -62,11 +62,20 @@ BETS_COMPLETS = [
                                                               {"value": "Under 3.5", "odd": "1.95"}]},
     {"id": 13, "name": "Total ShotOnGoal", "values": [{"value": "Over 8.5", "odd": "1.85"},
                                                        {"value": "Under 8.5", "odd": "1.90"}]},
+    # Marchés ajoutés le 14/12/2026 (libellés vus sur 1xBet en Ligue des champions) : pair/impair, handicap de corners. « Cards Over/Under » aboutit à CARTONS_TOTAL, déjà couvert par « Yellow Over/Under ».
+    {"id": 21, "name": "Odd/Even", "values": [{"value": "Odd", "odd": "1.90"}, {"value": "Even", "odd": "1.85"}]},
+    {"id": 50, "name": "Corners Asian Handicap", "values": [{"value": "Home -1.5", "odd": "2.00"}, {"value": "Away -1.5", "odd": "1.75"}]},
+    # Audit du 14/12/2026 : marchés du match entier servis par 1xBet, désormais branchés
+    {"id": 23, "name": "Home Odd/Even", "values": [{"value": "Odd", "odd": "1.89"}, {"value": "Even", "odd": "1.81"}]},
+    {"id": 60, "name": "Away Odd/Even", "values": [{"value": "Odd", "odd": "1.94"}, {"value": "Even", "odd": "1.77"}]},
+    {"id": 338, "name": "Corners. Odd/Even", "values": [{"value": "Odd", "odd": "1.90"}, {"value": "Even", "odd": "1.90"}]},
+    {"id": 55, "name": "Corners 1x2", "values": [{"value": "Home", "odd": "1.70"}, {"value": "Draw", "odd": "8.40"}, {"value": "Away", "odd": "2.55"}]},
+    {"id": 339, "name": "Corners. Double Chance", "values": [{"value": "Home/Draw", "odd": "1.48"}, {"value": "Home/Away", "odd": "1.05"}, {"value": "Draw/Away", "odd": "2.08"}]},
 ]
 # NB (corrigé le 22/10/2026) : API-Football étiquette les DEUX côtés d'une ligne avec la MÊME valeur,
 # référencée au domicile ("Home -1.25" / "Away -1.25" = issues complémentaires du handicap -1.25).
 # L'ancienne hypothèse « ligne miroitée » ("Away +1.25") rangeait le côté extérieur sur la mauvaise ligne.
-N_MARCHES_ATTENDUS = 21  # 21 catégories (10 d'origine + 11 ajoutées le 22/10), handicaps fusionnés (1 marché, 2 sélections)
+N_MARCHES_ATTENDUS = 28  # 28 catégories (10 d'origine + 11 ajoutées le 22/10 + 7 le 15/12, sans « Cards »), handicaps fusionnés (1 marché, 2 sélections)
 
 
 class TestExtractionEtTraduction:
@@ -85,7 +94,9 @@ class TestExtractionEtTraduction:
                         "Fouls - Over Under Full Time", "Fouls - Over Under Team 1", "Fouls - Over Under Team 2",
                         "Fouls - Handicap", "Offsides - Over Under Full Time", "Offsides - Over Under Team 1",
                         "Offsides - Over Under Team 2", "Offsides - Handicap", "Corners - Over Under Team 1",
-                        "Corners - Over Under Team 2", "Shots On Target - Over Under Full Time"}
+                        "Corners - Over Under Team 2", "Shots On Target - Over Under Full Time",
+                        "Odd Even Full Time", "Corners - Handicap",
+                        "Odd Even Team 1", "Odd Even Team 2", "Corners - Odd Even", "Corners - 1X2", "Corners - Double Chance"}
 
     def test_asian_handicap_fusionne_les_deux_cotes_dune_ligne_en_un_marche(self):
         cotations, _, _ = extraire_cotations_brutes(_reponse_api_football(BETS_COMPLETS))
@@ -415,7 +426,8 @@ class TestMappingExplicite:
                     "BUTS_EQUIPE_DOM", "BUTS_EQUIPE_EXT", "BTTS", "CORNERS_TOTAL",
                     "CARTONS_TOTAL", "TIRS_TOTAL", "FAUTES_TOTAL", "FAUTES_EQUIPE_DOM", "FAUTES_EQUIPE_EXT",
                     "FAUTES_HANDICAP", "HORS_JEUX_TOTAL", "HORS_JEUX_EQUIPE_DOM", "HORS_JEUX_EQUIPE_EXT",
-                    "HORS_JEUX_HANDICAP", "CORNERS_EQUIPE_DOM", "CORNERS_EQUIPE_EXT", "TIRS_CADRES_TOTAL"}
+                    "HORS_JEUX_HANDICAP", "CORNERS_EQUIPE_DOM", "CORNERS_EQUIPE_EXT", "TIRS_CADRES_TOTAL", "PAIR_IMPAIR", "CORNERS_HANDICAP",
+                    "PAIR_IMPAIR_EQUIPE_DOM", "PAIR_IMPAIR_EQUIPE_EXT", "PAIR_IMPAIR_CORNERS", "CORNERS_1X2", "CORNERS_DC"}
         assert set(MAPPING_API_FOOTBALL.values()) == attendues
 
     def test_handicap_europeen_present_cote_oddspapi_seulement(self):

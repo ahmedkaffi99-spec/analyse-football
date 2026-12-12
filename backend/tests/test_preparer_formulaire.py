@@ -21,8 +21,8 @@ def test_defauts_donnent_trois_profils_de_risque_sans_cote_imposee():
     assert all(p["nb_jambes"] == 12 and p["jambes_max_par_match"] == 1 and p["match_repete_autorise"] is True for p in liste)
     assert [p["nb_jambes_min"] for p in liste] == [6, 7, 8]      # 14/11/2026 : plus de matchs plutôt que des cotes hautes (minimum par profil)
     assert s["moteur"] == "agent" and s["cote_min_jambe"] == "0" and s["cote_max_jambe"] == "0" and s["ignorer_diversite"] == "true"
-    # 07/11/2026 : modèle par défaut = DeepSeek via OpenRouter, un seul modèle sans vote (l'API officielle DeepSeek reste choisissable)
-    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek-openrouter", "pilote": "deepseek/deepseek-v4.1-flash", "reutiliser": ""}]
+    # 15/12/2026 : modèle par défaut = DeepSeek (API officielle de la plateforme), sans OpenRouter ni vote (les modèles OpenRouter restent choisissables)
+    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek", "pilote": "", "reutiliser": ""}]
     assert s["vote"] == "aucun" and s["ttl"] == "43200" and s["telegram"] == ""
     assert all(p["max_coupons_par_match"] == 2 for p in liste)   # un même match dans 2 coupons au plus
 
@@ -86,7 +86,7 @@ def test_deepseek_via_openrouter_est_un_modele_independant_sans_vote():
     s = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek-openrouter", "TELEGRAM_IN": "true"})
     assert json.loads(s["matrice"]) == [{"etiquette": "deepseek-openrouter", "pilote": "deepseek/deepseek-v4.1-flash", "reutiliser": ""}] and s["vote"] == "aucun"
     officiel = pf.construire({"EVENEMENT": "workflow_dispatch", "MODELE": "deepseek"})
-    assert json.loads(officiel["matrice"])[0]["pilote"] == "" and officiel["vote"] == pf.VOTE_DEFAUT          # l'API officielle garde son comportement
+    assert json.loads(officiel["matrice"])[0]["pilote"] == "" and officiel["vote"] == "aucun"          # 15/12/2026 : plus de vote GPT par défaut (OpenRouter payant) ; MODELES_VOTE du dépôt le réactive
 
 
 def test_le_formulaire_propose_deepseek_openrouter():

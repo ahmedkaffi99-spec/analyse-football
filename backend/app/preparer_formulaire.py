@@ -12,7 +12,7 @@ from profils_smart import COULEURS, NIVEAUX, analyser_intervalle, profils  # noq
 # 14/11/2026 : Gemini et Claude retirés du formulaire (choix de l'utilisateur après la comparaison du 13/11) ; restent DeepSeek (OpenRouter ou API officielle) et GPT-6.1 Sol.
 MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash", "gpt-6.1-sol": "openai/gpt-6.1-sol"}
 # Modèle par défaut (formulaire et passages planifiés) : DeepSeek via OpenRouter, un seul modèle sans vote (07/11/2026). L'API officielle DeepSeek reste choisissable (« deepseek »).
-MODELE_DEFAUT = "deepseek-openrouter"
+MODELE_DEFAUT = "deepseek"   # 15/12/2026 : API officielle de la plateforme DeepSeek par défaut, sans OpenRouter (les modèles OpenRouter restent choisissables à la main)
 NIVEAUX_TECH = ("prudent", "equilibre", "risque")
 VOTE_DEFAUT = "openai/gpt-6.1-sol"
 
@@ -39,8 +39,8 @@ def construire(env):
         matrice = [{"etiquette": modele, "pilote": MODELES[modele], "reutiliser": ""}]
         if modele_2:   # comparaison de deux modèles dans le même lancement (07/11/2026) : l'un après l'autre, le second relit la collecte du premier (mêmes données, un seul appel API)
             matrice.append({"etiquette": modele_2, "pilote": MODELES[modele_2], "reutiliser": "1"})
-        if modele == "deepseek" and not modele_2:     # vote final : seul le pilote DeepSeek est comparé aux autres modèles
-            vote = (env.get("VOTE_VAR") or "").strip() or VOTE_DEFAUT
+        if modele == "deepseek" and not modele_2:     # vote final : seulement si la variable du dépôt MODELES_VOTE est renseignée (15/12/2026 : plus de vote GPT par défaut, il passait par OpenRouter payant)
+            vote = (env.get("VOTE_VAR") or "").strip() or "aucun"
     sortie = {"matrice": json.dumps(matrice, ensure_ascii=False, separators=(",", ":")), "moteur": moteur,
               "telegram": "true" if telegram else "", "vote": vote, "date_debut": "", "date_fin": "", "ttl": ""}
     if evenement == "workflow_dispatch":

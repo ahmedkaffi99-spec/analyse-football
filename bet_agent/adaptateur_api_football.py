@@ -88,6 +88,14 @@ CATEGORIES_ODDSPAPI = {
     "Corners - Over Under Team 1": "CORNERS_EQUIPE_DOM",
     "Corners - Over Under Team 2": "CORNERS_EQUIPE_EXT",
     "Shots On Target - Over Under Full Time": "TIRS_CADRES_TOTAL",
+    # Marchés ajoutés (15/12/2026) : pair/impair, handicap de corners, parité par équipe et des corners, corners 1X2 et double chance.
+    "Odd Even Full Time": "PAIR_IMPAIR",
+    "Corners - Handicap": "CORNERS_HANDICAP",
+    "Odd Even Team 1": "PAIR_IMPAIR_EQUIPE_DOM",
+    "Odd Even Team 2": "PAIR_IMPAIR_EQUIPE_EXT",
+    "Corners - Odd Even": "PAIR_IMPAIR_CORNERS",
+    "Corners - 1X2": "CORNERS_1X2",
+    "Corners - Double Chance": "CORNERS_DC",
 }
 
 # nom de pari API-Football EXACT (voir le test réel du 09/10/2026) -> catégorie canonique.
@@ -119,10 +127,17 @@ MAPPING_API_FOOTBALL = {
     "Home Corners Over/Under": "CORNERS_EQUIPE_DOM",
     "Away Corners Over/Under": "CORNERS_EQUIPE_EXT",
     "Total ShotOnGoal": "TIRS_CADRES_TOTAL",
+    "Home Odd/Even": "PAIR_IMPAIR_EQUIPE_DOM",       # parité des buts de l'équipe à domicile seule
+    "Away Odd/Even": "PAIR_IMPAIR_EQUIPE_EXT",
+    "Corners. Odd/Even": "PAIR_IMPAIR_CORNERS",      # parité du total de corners du match
+    "Corners 1x2": "CORNERS_1X2",                    # quelle équipe obtient le plus de corners (1 / X / 2)
+    "Corners. Double Chance": "CORNERS_DC",
+    "Odd/Even": "PAIR_IMPAIR",
+    "Corners Asian Handicap": "CORNERS_HANDICAP",
 }
 
 # Catégories à sélections « Home x / Away y » (handicap miroité, ramené à une ligne référencée au domicile)
-CATEGORIES_HANDICAP = ("HANDICAP_ASIATIQUE", "FAUTES_HANDICAP", "HORS_JEUX_HANDICAP")
+CATEGORIES_HANDICAP = ("HANDICAP_ASIATIQUE", "FAUTES_HANDICAP", "HORS_JEUX_HANDICAP", "CORNERS_HANDICAP")
 # Catégories à sélections « Over x / Under x »
 CATEGORIES_OVER_UNDER = ("BUTS_TOTAL", "BUTS_EQUIPE_DOM", "BUTS_EQUIPE_EXT", "CORNERS_TOTAL", "CARTONS_TOTAL",
                          "TIRS_TOTAL", "TIRS_CADRES_TOTAL", "CORNERS_EQUIPE_DOM", "CORNERS_EQUIPE_EXT",
@@ -159,6 +174,12 @@ def _normaliser_selection_api_football(categorie, valeur_brute):
         return m.group(1), float(m.group(2))
     if categorie == "BTTS":
         return ({"Yes": "Yes", "No": "No"}).get(valeur_brute), None
+    if categorie in ("PAIR_IMPAIR", "PAIR_IMPAIR_EQUIPE_DOM", "PAIR_IMPAIR_EQUIPE_EXT", "PAIR_IMPAIR_CORNERS"):
+        return ({"Odd": "Odd", "Even": "Even"}).get(valeur_brute), None
+    if categorie == "CORNERS_1X2":
+        return {"Home": "1", "Draw": "X", "Away": "2"}.get(valeur_brute), None
+    if categorie == "CORNERS_DC":
+        return {"Home/Draw": "1X", "Home/Away": "12", "Draw/Away": "2X"}.get(valeur_brute), None
     return None, None
 
 
@@ -169,7 +190,7 @@ def _normaliser_selection_api_football(categorie, valeur_brute):
 _NOMS_ODDSPAPI_PAR_CATEGORIE = {cat: nom for nom, cat in CATEGORIES_ODDSPAPI.items()
                                 if cat != "HANDICAP_EUROPEEN"}
 
-CATEGORIES_SANS_LIGNE = {"1X2", "DOUBLE_CHANCE", "BTTS"}
+CATEGORIES_SANS_LIGNE = {"1X2", "DOUBLE_CHANCE", "BTTS", "PAIR_IMPAIR", "PAIR_IMPAIR_EQUIPE_DOM", "PAIR_IMPAIR_EQUIPE_EXT", "PAIR_IMPAIR_CORNERS", "CORNERS_1X2", "CORNERS_DC"}
 
 
 @dataclass

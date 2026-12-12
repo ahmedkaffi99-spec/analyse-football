@@ -52,6 +52,7 @@ from fournisseurs import oddspapi_actif  # noqa: E402
 STAT_API_FOOTBALL_PAR_CATEGORIE = {
     "Total Corners": "Corner Kicks", "Handicap Corners": "Corner Kicks",
     "Total Cartons": "Yellow Cards", "Handicap Cartons": "Yellow Cards",
+    "Corners 1X2": "Corner Kicks", "Corners Double Chance": "Corner Kicks", "Pair/Impair Corners": "Corner Kicks",
     "Total Cartons Équipe 1": "Yellow Cards", "Total Cartons Équipe 2": "Yellow Cards",
     "Total Fautes": "Fouls", "Handicap Fautes": "Fouls",
     "Total Tirs": "Total Shots", "Handicap Tirs": "Total Shots",
@@ -337,6 +338,12 @@ def grader_pick_stat(categorie, handicap, selection, valeur_domicile, valeur_ext
     inventée)."""
     if valeur_domicile is None or valeur_exterieur is None:
         return None
+    if categorie == "Corners 1X2":                      # quelle équipe obtient le plus de corners
+        return juger_resultat(selection, valeur_domicile, valeur_exterieur)
+    if categorie == "Corners Double Chance":
+        return juger_double_chance(selection, valeur_domicile, valeur_exterieur)
+    if categorie == "Pair/Impair Corners":              # parité du total de corners du match
+        return juger_pair_impair(selection, valeur_domicile, valeur_exterieur)
     if categorie.startswith("Total") and categorie.endswith(("Équipe 1", "Équipe 2")):
         valeur = valeur_domicile if categorie.endswith("1") else valeur_exterieur
         return juger_total(handicap, selection, valeur)
@@ -556,6 +563,8 @@ def grader_pick(pick, home_g, away_g):
         return juger_handicap(handicap, selection, home_g, away_g) if handicap is not None else None
     if categorie == "Pair/Impair":
         return juger_pair_impair(selection, home_g, away_g)
+    if categorie in ("Pair/Impair Équipe 1", "Pair/Impair Équipe 2"):     # parité des buts d'UNE équipe
+        return juger_pair_impair(selection, home_g if categorie.endswith("1") else away_g, 0)
     if categorie in ("Clean Sheet Équipe 1", "Clean Sheet Équipe 2"):
         return juger_clean_sheet(categorie, selection, home_g, away_g)
     if categorie in ("Win To Nil Équipe 1", "Win To Nil Équipe 2"):
