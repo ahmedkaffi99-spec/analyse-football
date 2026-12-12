@@ -1086,3 +1086,10 @@ class TestAllegementDesAppels0811(unittest.TestCase):
             self.assertEqual(pilote._effort_openrouter(), "high")
         with mock.patch.object(pilote, "EFFORT", "medium"):
             self.assertEqual(pilote._effort_openrouter(), "medium")
+
+
+class TestPromptRetourDExperience(unittest.TestCase):
+    def test_le_prompt_contient_les_consignes_tirees_des_resultats_reels(self):
+        texte = pilote.construire_prompt_systeme([PROFIL_1, PROFIL_2, PROFIL_3])
+        for mot in ("RETOUR D'EXPÉRIENCE", "EDGE", "CORRÉLATION", "MATCHS DÉSÉQUILIBRÉS", "TAILLE"):
+            self.assertIn(mot, texte)
