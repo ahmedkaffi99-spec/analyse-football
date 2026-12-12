@@ -216,3 +216,13 @@ def test_profils_prudent_equilibre_limites_en_jambes_et_en_cotes_hautes():
     assert prudent["max_jambes_cote_haute"] == equilibre["max_jambes_cote_haute"] == 1 and "max_jambes_cote_haute" not in gainer
     deux_hautes = [{"match": "A", "cote": 1.7}, {"match": "B", "cote": 1.65}, {"match": "C", "cote": 1.3}]
     assert pr.cote_haute_en_exces(deux_hautes, prudent) and not pr.cote_haute_en_exces(deux_hautes, gainer)
+
+
+def test_plafond_du_jour_compte_les_coupons_deja_pris_par_les_autres_runs():
+    """Audit du 10/12/2026 : Benfica–OFI figurait dans 3 coupons (1 du run 400 + 2 du run 401) malgré un plafond de 2 par jour."""
+    import plafonds_coupon as pc
+    exclus = frozenset({pc.cle_usage_match("Benfica vs OFI", 1)})
+    assert pc.usage_match("Benfica vs OFI", exclus) == 1 and pc.usage_match("Autre", exclus) == 0
+    assert not pc.match_au_plafond_du_jour("Benfica vs OFI", exclus, 0)      # 1 + 0 < 2 : encore un coupon possible
+    assert pc.match_au_plafond_du_jour("Benfica vs OFI", exclus, 1)          # 1 + 1 = 2 : plafond atteint (le run n'en ajoute pas un deuxième)
+    assert not pc.match_au_plafond_du_jour("Benfica vs OFI", frozenset(), 1)

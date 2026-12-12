@@ -581,9 +581,9 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
                 erreurs.append(f"{cid} : {selection['match']} figure déjà dans {coupons_par_match[selection['match']]} coupon(s) de ce run (maximum {max_coupons} par match) — "
                                "choisis un autre match pour ce profil")
                 continue
-            if plafonds_coupon.match_sature(selection["match"], paris_exclus):
-                erreurs.append(f"{cid} : {selection['match']} figure déjà dans {plafonds_coupon.max_coupons_match_jour()} coupons du jour d'autres runs (maximum atteint) — "
-                               "choisis un autre match")
+            if plafonds_coupon.match_sature(selection["match"], paris_exclus) or plafonds_coupon.match_au_plafond_du_jour(selection["match"], paris_exclus, coupons_par_match.get(selection["match"], 0)):
+                erreurs.append(f"{cid} : {selection['match']} atteint le plafond de {plafonds_coupon.max_coupons_match_jour()} coupons par jour (autres runs : "
+                               f"{plafonds_coupon.usage_match(selection['match'], paris_exclus)}, ce run : {coupons_par_match.get(selection['match'], 0)}) — choisis un autre match")
                 continue
             if paris_exclus and plafonds_coupon.cle_pari_jour_selection(selection) in paris_exclus:
                 erreurs.append(f"{cid} : ce pari ({selection['match']}, {selection['pick']['marche']}, {selection['pick']['selection']}) figure déjà dans un coupon du jour "

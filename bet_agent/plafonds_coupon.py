@@ -48,3 +48,25 @@ def cle_match_sature(match):
 
 def match_sature(match, exclus):
     return bool(exclus) and cle_match_sature(match) in exclus
+
+
+# 15/12/2026 (audit du 10/12 : Benfica–OFI dans 3 coupons alors que le plafond est de 2 par jour) : le plafond ne comptait que les AUTRES runs et ne retirait un match qu'une fois saturé,
+# donc le run suivant pouvait encore l'utiliser 2 fois (1 déjà pris + 2 = 3). Les clés ("__usage_match__", match, n) donnent le nombre de coupons déjà pris par d'autres runs ; la validation
+# refuse un match dès que « usage des autres runs + coupons de CE run » atteint le plafond de la journée.
+MARQUEUR_USAGE = "__usage_match__"
+
+
+def cle_usage_match(match, n):
+    return (MARQUEUR_USAGE, str(match or "").strip(), int(n))
+
+
+def usage_match(match, exclus):
+    """Nombre de coupons du jour, d'AUTRES runs, où le match figure déjà (0 si inconnu)."""
+    nom = str(match or "").strip()
+    return max((cle[2] for cle in (exclus or ()) if len(cle) == 3 and cle[0] == MARQUEUR_USAGE and cle[1] == nom), default=0)
+
+
+def match_au_plafond_du_jour(match, exclus, coupons_de_ce_run):
+    maximum, autres = max_coupons_match_jour(), usage_match(match, exclus)
+    # N'agit que si d'AUTRES runs ont déjà pris le match : dans un run isolé, c'est le plafond du run (champ 18 du formulaire) qui décide.
+    return maximum > 0 and autres > 0 and autres + coupons_de_ce_run >= maximum

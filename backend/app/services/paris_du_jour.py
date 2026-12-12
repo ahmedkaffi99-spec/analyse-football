@@ -29,4 +29,5 @@ def paris_deja_pris(db, run_id, jour=None):
         for match, _categorie, _selection, _handicap, coupon_id in lignes:
             coupons_par_match.setdefault(match, set()).add(coupon_id)
         cles |= {plafonds_coupon.cle_match_sature(m) for m, ids in coupons_par_match.items() if len(ids) >= maximum}
+        cles |= {plafonds_coupon.cle_usage_match(m, len(ids)) for m, ids in coupons_par_match.items()}
     return frozenset(cles)
