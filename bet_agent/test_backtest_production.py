@@ -25,7 +25,7 @@ class TestNonRegressionVersLeCodeReel:
     def test_ae_poids_marche_vaut_bien_0_65_aujourdhui(self):
         # Si cette constante change en production sans que ce test soit mis à jour, le
         # backtest comparerait une valeur qui n'est plus celle réellement utilisée.
-        assert ae.POIDS_MARCHE == 0.80   # 15/12/2026 : passé de 0.65 à 0.80 (meilleur Brier sur 1 064 jambes jugées)
+        assert ae.POIDS_MARCHE == 0.65
 
 
 class TestWilsonHalfWidth:

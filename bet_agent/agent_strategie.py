@@ -56,30 +56,6 @@ COTE_TOTALE_MIN = 5.0
 SEUIL_PROBA_CATALOGUE = ae.PROBA_MIN_FORTE
 # Garde technique (06/11/2026, seuil de probabilité retiré) : au plus N paris par match, les plus probables d'abord, pour que le catalogue
 # reste lisible par l'IA (sans seuil, il contiendrait aussi toutes les lignes exotiques). 0 ou vide = illimité.
-# 15/12/2026 : filtre d'edge OPTIONNEL, DÉSACTIVÉ par défaut (l'exclusion des edges négatifs est retirée à la demande de l'utilisateur). Variable EDGE_MIN_JAMBE =
-# seuil en % (ex. 0 ou -3) pour le réactiver.
-def _edge_min():
-    brut = (os.getenv("EDGE_MIN_JAMBE") or "").strip().lower().replace(",", ".")
-    if brut in ("", "aucun", "none", "off"):
-        return None
-    try:
-        return float(brut)
-    except ValueError:
-        return None
-
-
-# 15/12/2026 : un edge ÉLEVÉ est un piège (jambes à edge >= 8 % : 53 % de réussite pour 65 % annoncés ; edge négatif : 74,7 % pour 74,5 %, bien calibré). Au catalogue, un pari
-# dont l'edge dépasse EDGE_MAX_JAMBE % (défaut 8) est écarté ; « aucun » désactive.
-def _edge_max():
-    brut = (os.getenv("EDGE_MAX_JAMBE") or "").strip().lower().replace(",", ".")
-    if brut in ("aucun", "none", "off", "0"):
-        return None
-    try:
-        return float(brut) if brut else 8.0
-    except ValueError:
-        return 8.0
-
-
 CATALOGUE_MAX_PAR_MATCH = int(os.getenv("CATALOGUE_MAX_PAR_MATCH") or 60) or 10**6
 # Garde-fou contre les cotes individuelles quasi nulles (ex. 1.02). Aucune cote totale cible ni plafond.
 try:
@@ -158,24 +134,6 @@ def seuil_catalogue(profils):
     return min([p.get("proba_min_pct", SEUIL_PROBA_CATALOGUE) for p in profils] or [SEUIL_PROBA_CATALOGUE])
 
 
-def _plafonner_par_famille(tries, maximum):
-    """Plafond de paris par match SANS sacrifier de famille de marché (14/12/2026 : « tous les marchés utilisés, aucune diversité perdue »). `tries` : candidats du match,
-    du plus au moins probable. Au-delà du maximum, on prend à tour de rôle le meilleur pari restant de CHAQUE famille (handicap, buts, corners, cartons, BTTS...), puis on
-    remet l'ensemble dans l'ordre de probabilité : un plafond purement trié par probabilité laissait les familles très probables évincer toutes les autres."""
-    if len(tries) <= maximum:
-        return tries
-    files = {}
-    for c in tries:
-        files.setdefault(agents_familles.famille_de(c["pick"].get("categorie"))[0], []).append(c)
-    pris = []
-    while len(pris) < maximum:
-        for f in files.values():
-            if f and len(pris) < maximum:
-                pris.append(f.pop(0))
-    ordre = {id(c): i for i, c in enumerate(tries)}
-    return sorted(pris, key=lambda c: ordre[id(c)])
-
-
 def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozenset(), avis=None, paris_exclus=frozenset()):
     """Renvoie ({id: sélection}, texte du catalogue groupé par match) — FILTRÉ et TRIÉ par
     Python (demande explicite du 01/10/2026 : "réduire les tâches de l'IA, augmenter Python") :
@@ -190,17 +148,13 @@ def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozen
     avis = avis or {}
     catalogue, lignes, numero = {}, [], 0
     exclues = categories_exclues()
-    edge_min = _edge_min()
-    edge_max = _edge_max()
     for match, candidats in pool.items():
-        retenus = _plafonner_par_famille(sorted(
+        retenus = sorted(
             (c for c in candidats if c["pick"].get("proba_modele_pct") is not None
              and c["pick"]["proba_modele_pct"] >= seuil_proba
-             and (edge_min is None or (c["pick"].get("edge_pct") is not None and c["pick"]["edge_pct"] >= edge_min))
-             and (edge_max is None or c["pick"].get("edge_pct") is None or c["pick"]["edge_pct"] <= edge_max)
              and cote_jambe_admissible(c["pick"].get("cote"))
              and c["pick"].get("categorie") not in exclues),
-            key=lambda c: c["pick"]["proba_modele_pct"], reverse=True), CATALOGUE_MAX_PAR_MATCH)
+            key=lambda c: c["pick"]["proba_modele_pct"], reverse=True)[:CATALOGUE_MAX_PAR_MATCH]
         if not retenus:
             continue
         entete_ajoute = False
@@ -210,7 +164,7 @@ def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozen
             if cid in ecartes:
                 continue
             # Pari déjà présent dans un coupon du jour d'un autre run (14/11/2026) : l'identifiant reste réservé, le pari n'est plus montré.
-            if paris_exclus and (plafonds_coupon.cle_pari_jour_selection(c) in paris_exclus or plafonds_coupon.match_sature(match, paris_exclus)):
+            if paris_exclus and plafonds_coupon.cle_pari_jour_selection(c) in paris_exclus:
                 continue
             if not entete_ajoute:
                 lignes.append(f"\n## {match} ({len(retenus)} pari(s) retenu(s) par Python, proba >= {seuil_proba:g}%)")
@@ -274,9 +228,9 @@ def construire_prompt(pool, profils, catalogue_texte):
            "cartons, fautes, tirs et hors-jeux sont chacun un event distinct. Donc par match : au plus UN pari de jeu "
            "principal + UN pari de corners + UN de cartons + UN de fautes + UN de tirs + UN de hors-jeux."
            if p.get("un_seul_pari_par_event") else "")
-        + (" DIVERSITÉ DES FAMILLES (souhaitée, NON bloquante) : essaie de couvrir le plus de familles de marchés possible parmi celles du catalogue (voir familles_a_couvrir dans "
-           "voir_catalogue), sur des matchs différents, SANS jamais sacrifier la bande de cote ni la fiabilité des paris : si toutes les familles ne tiennent pas dans la bande de cote "
-           "du profil, couvre-en moins et garde les paris les plus sûrs. Python ne refuse pas un coupon pour des familles manquantes." if p.get("familles_obligatoires") else "")
+        + (" FAMILLES OBLIGATOIRES POUR CE PROFIL (vérifié par Python) : le coupon doit contenir AU MOINS UN pari "
+           "de CHAQUE famille de marchés présente dans le catalogue (voir familles_a_couvrir dans voir_catalogue), "
+           "sur des matchs différents." if p.get("familles_obligatoires") else "")
         + (" PROFIL RISQUÉ INTENTIONNEL (demande explicite \"cote élevée = gain élevé\") : parmi les paris déjà "
            "filtrés par Python (probabilité >= 60%, jamais en dessous), choisis ceux à la cote individuelle la "
            "PLUS ÉLEVÉE disponible plutôt que les plus sûrs — contrairement aux autres profils, qui visent la "
@@ -581,10 +535,6 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
                 erreurs.append(f"{cid} : {selection['match']} figure déjà dans {coupons_par_match[selection['match']]} coupon(s) de ce run (maximum {max_coupons} par match) — "
                                "choisis un autre match pour ce profil")
                 continue
-            if plafonds_coupon.match_sature(selection["match"], paris_exclus):
-                erreurs.append(f"{cid} : {selection['match']} figure déjà dans {plafonds_coupon.max_coupons_match_jour()} coupons du jour d'autres runs (maximum atteint) — "
-                               "choisis un autre match")
-                continue
             if paris_exclus and plafonds_coupon.cle_pari_jour_selection(selection) in paris_exclus:
                 erreurs.append(f"{cid} : ce pari ({selection['match']}, {selection['pick']['marche']}, {selection['pick']['selection']}) figure déjà dans un coupon du jour "
                                "d'un autre run — un même pari n'est joué que dans UN coupon par jour : choisis un autre pari")
@@ -614,22 +564,6 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
         if plafond_under and nb_under > plafond_under:
             erreurs.append(f"{nb_under} paris « moins de buts d'une équipe » : maximum {plafond_under} par coupon — remplace-en pour garder {plafond_under} au plus, "
                            "avec d'autres types de paris (handicap, double chance, total du match, buts de l'autre équipe...)")
-        # Jambes à cote haute (15/12/2026) : cote >= 1.6 -> 50 % de réussite pour 62 % annoncés ; au plus N par coupon pour les profils Prudent et Équilibré.
-        max_haute = profil.get("max_jambes_cote_haute")
-        seuil_haute = profil.get("cote_haute_seuil", 1.6)
-        if max_haute is not None:
-            nb_haute = sum(1 for sel in selections if (sel["pick"].get("cote") or 0) >= seuil_haute)
-            if nb_haute > max_haute:
-                erreurs.append(f"{nb_haute} paris de cote >= {seuil_haute:g} : maximum {max_haute} par coupon pour ce profil (ces cotes réussissent bien moins que prévu) — remplace-les par des paris plus sûrs")
-        # Mix de marchés (14/12/2026) : les agents choisissaient presque uniquement Handicap et Total buts ; plafond par famille (voir moteur/profils_risque.py).
-        # Règle levée quand le catalogue n'offre pas assez de matchs avec une autre famille (jamais de coupon impossible).
-        for fam, nombre, plafond_f in pr_communes.familles_en_exces(
-                [{"categorie": sel["pick"].get("categorie")} for sel in selections], profil):
-            matchs_autres = {c["match"] for c in catalogue.values() if pr_communes.famille(c["pick"].get("categorie")) != fam}
-            if len(matchs_autres) < len(selections) - plafond_f:
-                continue
-            erreurs.append(f"{nombre} paris de la famille « {fam} » sur {len(selections)} : maximum {plafond_f} par coupon — remplace-en par d'autres familles "
-                           "(double chance, corners, BTTS, buts d'une équipe, pair/impair, tirs...) du catalogue")
         if profil.get("un_seul_pari_par_event"):
             for (match, event), nombre in _paris_meme_event(selections).items():
                 erreurs.append(f"{nombre} paris du même event « {event} » sur {match} — 1xBet n'accepte qu'UN pari par "
@@ -698,11 +632,7 @@ def valider(proposition, catalogue, profils, signatures_existantes=(), selection
             erreurs.append(f"cote totale {cote:.2f} trop haute (maximum {plafond:g} pour ce profil) — "
                            "retire un pari ou remplace par des cotes plus basses")
         if selections and profil.get("familles_obligatoires"):
-            # 15/12/2026 (demande de l'utilisateur : « pour la diversité seulement, pas obligatoire ») : la couverture des familles est un SOUHAIT, plus une règle. Un coupon sans toutes les
-            # familles n'est plus refusé (c'était la cause de deux abstentions au run 388 : la cote minimale des 7 familles dépassait les bandes Prudent et Équilibré) ; l'écart est seulement noté.
-            manquantes = _familles_manquantes(selections, catalogue)
-            if manquantes:
-                calculs.append(f"{cle} : diversité des familles incomplète (non bloquant) — " + manquantes[0])
+            erreurs.extend(_familles_manquantes(selections, catalogue))
         empreinte = signature(selections)
         if empreinte and empreinte in signatures:
             erreurs.append("identique à un autre coupon")

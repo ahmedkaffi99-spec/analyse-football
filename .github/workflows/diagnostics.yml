@@ -17,13 +17,6 @@ on:
           - api-football-stats-detaillees
           - ia
           - modeles-openrouter-gratuits
-          - test-modeles-gratuits
-          - sonde-bets-1xbet
-          - sonde-odds-complets
-          - sonde-fraicheur-cotes
-          - sonde-cartons
-          - sonde-cards-brut
-          - sonde-cartons-bookmakers
           - cotes-match
           - backtest-k-buts
           - backtest-k-comptage
@@ -70,10 +63,6 @@ on:
         default: ""
       match_recherche:
         description: "'cotes-match' uniquement : fragments séparés par une virgule, TOUS requis (ex: \"Newcastle,Aston Villa\") — un seul fragment risque de matcher une équipe réserve/féminine homonyme"
-        type: string
-        default: ""
-      mots_marches:
-        description: "'sonde-cartons-bookmakers' uniquement : mots du nom des marchés à afficher, séparés par des virgules (défaut : card,yellow,booking ; ex. foul,offside,shot)"
         type: string
         default: ""
 
@@ -1511,55 +1500,6 @@ jobs:
         if: inputs.verification == 'ia'
         working-directory: backend
         run: python -m app.taches tester-ia
-
-      - name: Test réel des modèles gratuits (Groq + Gemini, puis OpenRouter), par groupe
-        # Lecture seule, aucune dépense : une vraie requête par modèle gratuit (prompt JSON minimal), statut, durée, JSON lisible.
-        if: inputs.verification == 'test-modeles-gratuits'
-        working-directory: backend
-        run: python -m app.taches tester-modeles-gratuits
-
-      - name: Sonde 1xBet (API-Football) — pourquoi fautes / hors-jeux / tirs n'arrivent plus (pagination, paramètre bet=, autres bookmakers)
-        # Lecture seule, quelques appels : match_recherche = identifiants de fixtures API-Football séparés par des virgules.
-        if: inputs.verification == 'sonde-bets-1xbet'
-        working-directory: bet_agent
-        run: python sonde_bets_1xbet.py
-
-      - name: Sonde API-Football seule — TOUTES les cotes d'un match, sans filtre ni exclusion (tous bookmakers, tous paris)
-        # Lecture seule : match_recherche = identifiant de fixture API-Football (ex. 1635610 pour Arsenal - Real Madrid).
-        if: inputs.verification == 'sonde-odds-complets'
-        working-directory: bet_agent
-        run: python sonde_odds_complets.py
-
-      - name: Sonde fraîcheur des cotes 1xBet (âge réel du champ update d'API-Football)
-        # Lecture seule : match_recherche = identifiants de fixtures API-Football séparés par des virgules.
-        if: inputs.verification == 'sonde-fraicheur-cotes'
-        working-directory: bet_agent
-        run: python sonde_fraicheur_cotes.py
-
-      - name: Sonde cartons réels (Yellow Cards / Cards) d'après API-Football
-        # Lecture seule : match_recherche = fragments de noms séparés par des virgules ; date_debut = jour des matchs.
-        if: inputs.verification == 'sonde-cartons'
-        working-directory: bet_agent
-        env:
-          DATE_DEBUT: ${{ inputs.date_debut }}
-        run: python sonde_cartons.py
-
-      - name: Sonde cotes brutes de l'onglet Cards (1xBet, API-Football)
-        # Lecture seule : match_recherche = fragments de noms séparés par des virgules ; date_debut = jour des matchs.
-        if: inputs.verification == 'sonde-cards-brut'
-        working-directory: bet_agent
-        env:
-          DATE_DEBUT: ${{ inputs.date_debut }}
-        run: python sonde_cards_brut.py
-
-      - name: Sonde bookmakers qui servent des marchés de cartons (substitut de Yellow Cards)
-        # Lecture seule : match_recherche = identifiants de fixtures API-Football séparés par des virgules.
-        if: inputs.verification == 'sonde-cartons-bookmakers'
-        working-directory: bet_agent
-        env:
-          DATE_DEBUT: ${{ inputs.date_debut }}
-          MOTS_MARCHES: ${{ inputs.mots_marches }}
-        run: python sonde_cartons_bookmakers.py
 
       - name: Modèles gratuits OpenRouter
         if: inputs.verification == 'modeles-openrouter-gratuits'

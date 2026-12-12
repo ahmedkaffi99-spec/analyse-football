@@ -62,8 +62,7 @@ def _pool(n=19):
             for i in range(n)}
 
 
-def test_le_moteur_deterministe_respecte_le_plafond_de_coupons_par_match(monkeypatch):
-    monkeypatch.setitem(pr.PART_MAX_FAMILLE, "resultat", 0)   # ce test vise le plafond par match, pas le mix de familles
+def test_le_moteur_deterministe_respecte_le_plafond_de_coupons_par_match():
     res = md.composer(_pool(), profils_smart.profils(max_coupons_par_match=1))
     matchs = [s["match"] for r in res for s in r["selections"]]
     assert len(matchs) == len(set(matchs))                                    # plafond 1 : aucun match dans deux coupons
@@ -72,8 +71,7 @@ def test_le_moteur_deterministe_respecte_le_plafond_de_coupons_par_match(monkeyp
     assert max(Counter(s["match"] for r in res for s in r["selections"]).values()) <= 2
 
 
-def test_le_moteur_central_respecte_le_plafond_de_coupons_par_match(monkeypatch):
-    monkeypatch.setitem(pr.PART_MAX_FAMILLE, "resultat", 0)   # ce test vise le plafond par match, pas le mix de familles
+def test_le_moteur_central_respecte_le_plafond_de_coupons_par_match():
     from moteur_central.profils import selectionner_profils
     from moteur_central.score_central import CandidatCentral
     cands = [CandidatCentral(match=f"M{i}", marche=cat, selection=sel, cote=cote, moteur_responsable="x", proba_pct=p, categorie=cat, competition=f"L{i % 4}")

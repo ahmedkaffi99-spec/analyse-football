@@ -71,69 +71,6 @@ class AppelOpenRouter:
         return ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
 
 
-GROUPES_GRATUITS_NOMS = ("groupe-a", "groupe-b")
-
-
-class AppelGroupeGratuit:
-    """Appelable (prompt, max_tokens, json_attendu) pour composer_coupons, pour un GROUPE de modèles gratuits du vote (14/12/2026) : groupe-a = Gemini puis Groq, groupe-b = OpenRouter gratuits
-    (voir agent_pilote.GROUPES_GRATUITS). Les modèles du groupe sont essayés dans l'ordre ; celui qui a répondu passe en premier ensuite ; jamais en dehors du groupe. Coût compté 0 (offres gratuites)."""
-
-    def __init__(self, groupe, poster=requests.post, echeance=None, delai_appel=150):
-        import agent_pilote as ap
-        self.groupe, self.poster, self.echeance, self.delai_appel = groupe, poster, echeance, delai_appel
-        self.modele = groupe
-        self.courses = [(nom, url, os.getenv(var, "").strip(), modele, extras) for nom, url, var, modele, extras in ap.GROUPES_GRATUITS[groupe] if os.getenv(var, "").strip()]
-        self.tokens_entree = self.tokens_sortie = self.appels = self.appels_cout_estime = 0
-        self.cout_usd = 0.0
-        self.erreurs = []
-        self.modele_utilise = None     # « Fournisseur/modèle » du dernier modèle qui a répondu
-
-    def __call__(self, prompt, max_tokens=3000, json_attendu=False):
-        try:
-            return self._appeler(prompt, max_tokens)
-        except Exception as e:
-            self.erreurs.append(f"{type(e).__name__}: {str(e)[:180]}")
-            raise
-
-    def _appeler(self, prompt, max_tokens):
-        if not self.courses:
-            raise RuntimeError(f"{self.groupe} : aucune clé disponible pour ce groupe")
-        ordre = list(self.courses)
-        dernier = next((c for c in ordre if f"{c[0]}/{c[3]}" == self.modele_utilise), None)
-        if dernier:
-            ordre.remove(dernier)
-            ordre.insert(0, dernier)
-        derniere = ""
-        for nom, url, cle, modele, extras in ordre:
-            restant = (self.echeance - time.time()) if self.echeance is not None else self.delai_appel
-            if restant <= 5:
-                raise TimeoutError(f"échéance de comparaison dépassée pour {self.groupe}")
-            corps = {"model": modele, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, **extras}
-            try:
-                r = self.poster(url, timeout=min(self.delai_appel, restant), headers={"Authorization": f"Bearer {cle}", "Content-Type": "application/json"}, json=corps)
-            except Exception as e:
-                derniere = f"{nom}/{modele} : {type(e).__name__}"
-                continue
-            if getattr(r, "status_code", 200) != 200:
-                derniere = f"{nom}/{modele} : HTTP {r.status_code}"
-                continue
-            try:
-                data = r.json()
-                contenu = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-            except ValueError:
-                contenu, data = "", {}
-            if not contenu.strip():
-                derniere = f"{nom}/{modele} : réponse vide"
-                continue
-            usage = data.get("usage") or {}
-            self.appels += 1
-            self.tokens_entree += int(usage.get("prompt_tokens") or 0)
-            self.tokens_sortie += int(usage.get("completion_tokens") or 0)
-            self.modele_utilise = f"{nom}/{modele}"
-            return contenu
-        raise RuntimeError(f"{self.groupe} : aucun modèle du groupe n'a répondu ({derniere})")
-
-
 def _resume_coupon(cle, profil, selections):
     cote = math.prod(float(s["pick"]["cote"]) for s in selections) if selections else None
     borne_min, borne_max = profil.get("cote_totale_min"), profil.get("cote_totale_max")
@@ -149,8 +86,6 @@ def _composer_un_modele(modele, pool, profils, catalogue, catalogue_texte, cle, 
     try:
         if modele == "base":
             appel = appel_base or ae.appel_llm
-        elif modele in GROUPES_GRATUITS_NOMS:
-            appel = mesure = AppelGroupeGratuit(modele, echeance=echeance)
         else:
             if not cle:
                 sortie[modele] = {"modele": modele, "erreur": "OPENROUTER_API_KEY absente", "coupons": []}
@@ -166,14 +101,9 @@ def _composer_un_modele(modele, pool, profils, catalogue, catalogue_texte, cle, 
         if resultat:
             par_cle = {p["cle"]: p for p in profils}
             for cle_p, v in resultat["coupons"].items():
-                if not v.get("selections"):     # abstention du modèle pour ce profil : pas de coupon (14/12/2026 : l'accès direct plantait et faisait perdre TOUS les coupons du modèle)
-                    continue
                 coupons.append(_resume_coupon(cle_p, par_cle[cle_p], v["selections"]))
         if erreur is None and not coupons:   # explication plutôt qu'un silence : dernière erreur d'appel, sinon rejet par Python
-            abstentions = [f"{c} : {str(v.get('abstention'))[:160]}" for c, v in ((resultat or {}).get("coupons") or {}).items() if v.get("abstention")]
-            if abstentions:   # le modèle a répondu mais renonce à tous les profils : on garde SA raison (14/12/2026, run 382)
-                erreur = "abstention du modèle pour tous les profils : " + " | ".join(abstentions)
-            elif mesure is not None and mesure.erreurs:
+            if mesure is not None and mesure.erreurs:
                 erreur = "appel(s) en échec : " + mesure.erreurs[-1]
             elif mesure is not None and mesure.appels:
                 erreur = f"aucun coupon valide après {mesure.appels} appel(s) ; rejets de Python : " + " | ".join(r[:140] for r in rejets[-3:])
@@ -181,8 +111,7 @@ def _composer_un_modele(modele, pool, profils, catalogue, catalogue_texte, cle, 
                 erreur = "aucun coupon valide (modèle actuel, appels non mesurés)" + ("; rejets : " + " | ".join(r[:140] for r in rejets[-3:]) if rejets else "")
             else:
                 erreur = "aucun appel effectué"
-        etiquette = f"{modele} ({mesure.modele_utilise})" if modele in GROUPES_GRATUITS_NOMS and getattr(mesure, "modele_utilise", None) else modele
-        sortie[modele] = {"modele": etiquette, "erreur": erreur, "coupons": coupons, "secondes": round(time.time() - t0),
+        sortie[modele] = {"modele": modele, "erreur": erreur, "coupons": coupons, "secondes": round(time.time() - t0),
                           "tokens_entree": getattr(mesure, "tokens_entree", None), "tokens_sortie": getattr(mesure, "tokens_sortie", None),
                           "cout_usd": round(mesure.cout_usd, 4) if mesure else None, "appels": getattr(mesure, "appels", None)}
     except Exception as e:   # jamais de fil muet : un résultat d'erreur est toujours écrit

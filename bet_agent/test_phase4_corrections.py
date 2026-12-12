@@ -158,7 +158,7 @@ def test_poids_marche_reste_065_par_defaut(monkeypatch):
     monkeypatch.delenv("POIDS_MARCHE_OVERRIDE", raising=False)
     importlib.reload(ae)
     try:
-        assert ae.POIDS_MARCHE == 0.80
+        assert ae.POIDS_MARCHE == 0.65
     finally:
         importlib.reload(ae)
 

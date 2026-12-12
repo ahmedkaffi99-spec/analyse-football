@@ -155,52 +155,11 @@ MARCHES_API_FOOTBALL_VALIDES = {
     "Offsides - Over Under Full Time", "Offsides - Over Under Team 1", "Offsides - Over Under Team 2",
     "Corners - Over Under Team 1", "Corners - Over Under Team 2",
     "Shots On Target - Over Under Full Time",
-    # 14/12/2026 (« tous les marchés, aucune diversité perdue ») : pair/impair, handicaps de corners, de fautes et de hors-jeux (ces deux derniers étaient exclus depuis le 22/10/2026).
-    "Odd Even Full Time", "Corners - Handicap", "Fouls - Handicap", "Offsides - Handicap", "Cards - Over Under Full Time",
-    # Audit du 14/12/2026 : marchés du match entier servis par 1xBet mais jamais branchés
-    "Odd Even Team 1", "Odd Even Team 2", "Corners - Odd Even", "Corners - 1X2", "Corners - Double Chance",
+    # Marchés ajoutés (15/12/2026) : pair/impair, handicap de corners, parité par équipe et des corners, corners 1X2 et double chance.
+    "Odd Even Full Time", "Corners - Handicap", "Odd Even Team 1", "Odd Even Team 2", "Corners - Odd Even", "Corners - 1X2", "Corners - Double Chance",
 }
 
 _appels_odds_api_football_consommes = 0  # compteur réel, jamais estimé — voir rapport de run
-
-
-# COMPLÉMENT BET365 (14/12/2026, demande explicite : « 1 et 2 ») : depuis le 24-25/10/2026 API-Football ne transmet plus, pour 1xBet, les tirs, tirs cadrés, hors-jeux ni fautes. Quand l'une de
-# ces catégories manque dans la réponse de 1xBet, la cote de BET365 (même API, même clé, 1 appel de plus par match) est utilisée ; le nom du marché porte alors « [Bet365] » (visible sur le ticket :
-# la cote 1xBet peut différer, à vérifier avant de parier). DÉSACTIVÉ PAR DÉFAUT depuis le 14/12/2026 (demande du propriétaire : « exclus tout ce qui n'est pas cote 1xBet ») ;
-# SUPPLEMENT_BET365=1 le réactive.
-CATEGORIES_SUPPLEMENT_BET365 = frozenset({"TIRS_TOTAL", "TIRS_CADRES_TOTAL", "HORS_JEUX_TOTAL", "HORS_JEUX_EQUIPE_DOM", "HORS_JEUX_EQUIPE_EXT",
-                                          "FAUTES_TOTAL", "FAUTES_EQUIPE_DOM", "FAUTES_EQUIPE_EXT"})
-BOOKMAKER_SUPPLEMENT = 8   # Bet365
-SUPPLEMENT_BET365_ACTIF = os.getenv("SUPPLEMENT_BET365", "0").strip().lower() in ("1", "true", "oui", "yes")
-
-
-def _supplement_bet365(fixture_id_api_football, categories_manquantes):
-    """Marchés Bet365 des catégories manquantes chez 1xBet, renommés « … [Bet365] » (marche_id « b3:… »). Jamais bloquant : [] en cas d'échec."""
-    global _appels_odds_api_football_consommes
-    import adaptateur_api_football as adf
-
-    _respecter_rate_limit_api_football()
-    _appels_odds_api_football_consommes += 1
-    r = adf.capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=TTL_COTES_API_FOOTBALL_SECONDES, bookmaker_id=BOOKMAKER_SUPPLEMENT)
-    if r.quota_epuise or r.erreur or r.perime:
-        print(f"      ℹ️ Complément Bet365 indisponible ({'429' if r.quota_epuise else (r.erreur or 'cotes périmées')}).")
-        return []
-    sortie = []
-    for m in r.marches:
-        parties = str(m.get("marche_id", "")).split(":")
-        if len(parties) >= 2 and parties[1] in categories_manquantes and m["marche"] in MARCHES_API_FOOTBALL_VALIDES:
-            m2 = dict(m)
-            m2["marche_id"] = ("b3:" + ":".join(parties[1:]))[:32]
-            m2["marche"] = f"{m['marche']} [Bet365]"
-            sortie.append(m2)
-    if sortie:
-        print(f"      ➕ Complément Bet365 : {len(sortie)} marché(s) ({', '.join(sorted({x['marche'].split(' [')[0] for x in sortie}))}) — cote Bet365, pas 1xBet.")
-    return sortie
-
-
-# Heure de MISE À JOUR des cotes par le fournisseur (champ `update` d'API-Football), par fixture : le ticket l'affiche en plus de l'heure de notre relevé (14/12/2026 : API-Football
-# ne rafraîchit les cotes 1xBet qu'environ toutes les 4 h ; mesuré le 09/12 à 01:59 UTC : 1,8 h, 2,0 h et 5,8 h d'âge selon le match).
-_maj_fournisseur_par_fixture = {}
 
 
 def recuperer_marches_pour_fixture_api_football(fixture_id_api_football):
@@ -230,15 +189,10 @@ def recuperer_marches_pour_fixture_api_football(fixture_id_api_football):
               f"jamais présentées comme actuelles.")
         return None
 
-    _maj_fournisseur_par_fixture[fixture_id_api_football] = resultat.maj_fournisseur_utc
     if resultat.marches_indisponibles:
         print(f"      → Marchés API-Football indisponibles pour ce match : "
               f"{', '.join(resultat.marches_indisponibles)}")
     marches_valides = [m for m in resultat.marches if m["marche"] in MARCHES_API_FOOTBALL_VALIDES]
-    if SUPPLEMENT_BET365_ACTIF and resultat.marches_indisponibles:
-        manquants = CATEGORIES_SUPPLEMENT_BET365 & set(resultat.marches_indisponibles)
-        if manquants:
-            marches_valides += _supplement_bet365(fixture_id_api_football, manquants)
     return marches_valides if marches_valides else None
 
 # Les 9 autres bookmakers sont RETIRÉS (04/11/2026, demande explicite : « garde 1xBet seul ») : le backtest réel (80 matchs,
@@ -545,11 +499,6 @@ TRADUCTION_PAYS_FR_EN = {
 ALIAS_PAYS = {
     "turkiye": "turkey", "türkiye": "turkey",
     "czech republic": "czechia", "republique tcheque": "czechia", "tchequie": "czechia",
-    # Abréviations de clubs courantes dans les listes de matchs saisies à la main (14/12/2026 : « Aston Villa - PSG » n'était apparié qu'à 43 % avec « Paris Saint Germain »).
-    "psg": "paris saint germain", "paris sg": "paris saint germain", "paris saint-germain": "paris saint germain", "man city": "manchester city",
-    "man united": "manchester united", "man utd": "manchester united",
-    # 14/12/2026 : API-Football appelle ce club « Athletic Club » ; « Rayo Vallecano - Athletic Bilbao » n'était apparié qu'à 79 % (match absent des coupons du run 376).
-    "athletic bilbao": "athletic club", "ath bilbao": "athletic club", "athletic de bilbao": "athletic club",
 }
 
 
@@ -763,9 +712,6 @@ def _valeur_stat(bloc_stats, type_cherche):
     """bloc_stats = liste [{'type': 'Corner Kicks', 'value': 5}, ...] pour UNE équipe d'un
     match. API-Football renvoie parfois value=None (stat non suivie pour ce match/cette
     ligue) ou une chaîne avec '%' (Ball Possession, Passes %) — on nettoie dans les deux cas."""
-    if type_cherche == "Cards":     # tous les cartons = jaunes + rouges (14/12/2026) ; un rouge « None » (non suivi / zéro) compte 0 si les jaunes sont connus
-        jaunes = _valeur_stat(bloc_stats, "Yellow Cards")
-        return None if jaunes is None else jaunes + (_valeur_stat(bloc_stats, "Red Cards") or 0.0)
     for item in bloc_stats or []:
         if item.get("type") == type_cherche:
             valeur = item.get("value")
@@ -2107,7 +2053,6 @@ def collecter_donnees():
                                else (donnees_af or {}).get("fixture_date")),
                 "tous_marches": tous_marches,
                 "cotes_bookmakers": cotes_bookmakers,
-                "cotes_maj_fournisseur": _maj_fournisseur_par_fixture.get(fixture_id_oddspapi),   # heure de mise à jour des cotes 1xBet chez API-Football (ISO), ou None
             },
             "serper": contexte_web,
             "stats_historiques": {"home": stats_home, "away": stats_away},

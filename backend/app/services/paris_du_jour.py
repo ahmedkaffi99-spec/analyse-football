@@ -17,16 +17,7 @@ def paris_deja_pris(db, run_id, jour=None):
     if not plafonds_coupon.plafond_actif():
         return frozenset()
     jour = jour or datetime.now(timezone.utc).date()
-    requete = (select(Jambe.libelle_match, Jambe.categorie, Jambe.selection, Jambe.handicap, Jambe.coupon_id)
+    requete = (select(Jambe.libelle_match, Jambe.categorie, Jambe.selection, Jambe.handicap)
                .join(Coupon, Coupon.id == Jambe.coupon_id)
                .where(Coupon.jour == jour, Coupon.statut != "vide", Coupon.run_id != run_id))
-    lignes = list(db.execute(requete))
-    cles = {plafonds_coupon.cle_pari_jour(*ligne[:4]) for ligne in lignes}
-    # Plafond de coupons par match sur la journée (15/12/2026) : un match déjà dans N coupons d'autres runs est saturé.
-    maximum = plafonds_coupon.max_coupons_match_jour()
-    if maximum > 0:
-        coupons_par_match = {}
-        for match, _categorie, _selection, _handicap, coupon_id in lignes:
-            coupons_par_match.setdefault(match, set()).add(coupon_id)
-        cles |= {plafonds_coupon.cle_match_sature(m) for m, ids in coupons_par_match.items() if len(ids) >= maximum}
-    return frozenset(cles)
+    return frozenset(plafonds_coupon.cle_pari_jour(*ligne) for ligne in db.execute(requete))

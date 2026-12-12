@@ -357,8 +357,7 @@ class TestTroisProfilsMemeRun(unittest.TestCase):
         reponses = [
             _msg_outil("collecter_donnees", {}),
             _msg_outil("voir_catalogue", {}),  # profil 1/3
-            _msg_outil("proposer_coupon", {"strategie": "rien de sûr aujourd'hui", "jambes": []}),   # 15/12/2026 : 1re abstention refusée (règles assouplies)
-            _msg_outil("proposer_coupon", {"strategie": "rien de sûr aujourd'hui", "jambes": []}),   # 2e abstention acceptée
+            _msg_outil("proposer_coupon", {"strategie": "rien de sûr aujourd'hui", "jambes": []}),
             _msg_outil("voir_catalogue", {}),  # profil 2/3
             _msg_outil("proposer_coupon", {"strategie": "s2", "jambes": [
                 {"id": "P1", "raison": "r1"}, {"id": "P2", "raison": "r2"}]}),
@@ -624,7 +623,6 @@ class TestAgentsFamillesBranchesDansLePilote(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def test_voir_catalogue_applique_les_vetos_des_agents_de_famille(self):
-        self.enterContext(mock.patch.dict(os.environ, {"EDGE_MAX_JAMBE": "aucun"}))   # 15/12/2026 : ce test vise les vetos, pas le filtre d'edge maximal
         pool = {
             "M1 vs A1": [{"match": "M1 vs A1", "pick": _pick("Total", "Total (2.5)", "Over", 1.8)}],
             "M2 vs A2": [{"match": "M2 vs A2", "pick": dict(_pick("Total", "Total (2.5)", "Under", 1.8),
@@ -696,28 +694,10 @@ class TestMinimumDeJambesAdaptatifEtAbstentionSansTelegram(unittest.TestCase):
         # Phase 4 (07/11/2026) : le minimum du profil (12) est vérifié par Python : le coupon de 3 jambes est REFUSÉ (aucun coupon retenu)
         self.assertEqual(resultat["resultats_profils"], [])
 
-    def test_premiere_abstention_refusee_puis_coupon_assoupli_avec_mention(self):
-        """15/12/2026 : 1re abstention refusée, règles assouplies (jusqu'à 2 jambes de cote >= 1.6), coupon accepté et signalé sur Telegram."""
-        profil = {"cle": "jour", "nom": "J", "cote_min": 0.0, "cote_max": 1000.0, "nb_jambes_min": 3, "nb_jambes": 5, "max_jambes_cote_haute": 1, "cote_haute_seuil": 1.6}
-        pool = {f"M{i} vs A{i}": [{"match": f"M{i} vs A{i}", "pick": _pick("Total", "Total (2.5)", "Over", 1.7)}] for i in range(3)}
-        trois = [{"id": f"P{i}", "raison": "r"} for i in range(1, 4)]
-        reponses = [_msg_outil("collecter_donnees", {}), _msg_outil("voir_catalogue", {}),
-                    _msg_outil("proposer_coupon", {"strategie": "abstention", "jambes": []}),
-                    _msg_outil("proposer_coupon", {"strategie": "assoupli", "jambes": trois}),   # 3 jambes de cote 1.7 : refusé (même assoupli : maximum 2)
-                    _msg_outil("proposer_coupon", {"strategie": "assoupli", "jambes": trois[:2]}),   # 2 jambes de cote 1.7 : accepté seulement grâce à l'assouplissement
-                    _msg_outil("envoyer_telegram", {})]
-        profil["nb_jambes_min"] = 2
-        resultat, envoi = self._executer(pool, reponses, profil)
-        sel = resultat["resultats_profils"][0]["selections"]
-        self.assertEqual(len(sel), 2)
-        textes = envoi.call_args.args[0]
-        self.assertIn("règles assouplies", textes[0])
-
     def test_abstention_n_envoie_aucun_message_telegram(self):
         profil = {"cle": "jour", "nom": "J", "cote_min": 0.0, "cote_max": 1000.0, "nb_jambes_min": 2, "nb_jambes": 5}
         reponses = [_msg_outil("collecter_donnees", {}), _msg_outil("voir_catalogue", {}),
                     _msg_outil("proposer_coupon", {"strategie": "rien de défendable", "jambes": []}),
-                    _msg_outil("proposer_coupon", {"strategie": "rien de défendable", "jambes": []}),   # 1re abstention refusée (assouplissement), 2e acceptée
                     _msg_outil("envoyer_telegram", {})]
         resultat, envoi = self._executer(self._pool(3), reponses, profil)
         envoi.assert_not_called()
@@ -1106,15 +1086,3 @@ class TestAllegementDesAppels0811(unittest.TestCase):
             self.assertEqual(pilote._effort_openrouter(), "high")
         with mock.patch.object(pilote, "EFFORT", "medium"):
             self.assertEqual(pilote._effort_openrouter(), "medium")
-
-
-class TestAssouplissementExclutGainer(TestMinimumDeJambesAdaptatifEtAbstentionSansTelegram):
-    def test_gainer_n_est_pas_assoupli_une_abstention_est_acceptee_d_emblee(self):
-        """15/12/2026 : le niveau « risque » (Gainer) est exclu de l'assouplissement : sa première abstention est acceptée."""
-        profil = {"cle": "jour", "nom": "G", "niveau_risque": "risque", "cote_min": 0.0, "cote_max": 1000.0, "nb_jambes_min": 2, "nb_jambes": 5}
-        reponses = [_msg_outil("collecter_donnees", {}), _msg_outil("voir_catalogue", {}),
-                    _msg_outil("proposer_coupon", {"strategie": "rien", "jambes": []}),
-                    _msg_outil("envoyer_telegram", {})]
-        resultat, _ = self._executer(self._pool(3), reponses, profil)
-        self.assertEqual(len(resultat["resultats_profils"]), 1)
-        self.assertEqual(resultat["resultats_profils"][0]["selections"], [])
