@@ -32,3 +32,9 @@ Données : 2 052 matchs avec score et cotes captées (table `cotes`), marchés O
 | ≥ 2,50 | −7 à −31 % | −11 à −19 % |
 
 Lecture : aucun segment n'est significativement positif ; les cotes élevées (≥ 2,50) perdent le plus (biais favori/outsider classique) ; les « Under » de cote moyenne (1,50-1,80) sont les seuls proches de l'équilibre. Le marché est donc globalement efficace après marge : un gain durable ne peut venir que d'un modèle meilleur que le marché sur des segments précis, à prouver par le CLV et un backtest hors échantillon avant toute mise. Limite : plusieurs lignes d'un même match sont corrélées, les intervalles sont donc un peu trop étroits.
+
+## Mise en place (17/12/2026) : enregistrement de TOUS les paris candidats
+- Constat : `hist_cotes` n'avait rien reçu depuis le 12/10/2026 car le chemin « agent » des runs retournait avant la capture, et `juger_cotes_en_attente` n'était appelée nulle part.
+- Désormais, chaque run agent enregistre tous les paris candidats (cote vue au moment du choix, probabilité et edge de Python, catégorie, match) dans `hist_cotes` (une ligne par pari et par jour, première cote vue conservée), sans toucher au coupon.
+- Chaque passage de vérification juge ces paris une fois les matchs terminés (même règles que les jambes de coupon ; au plus 25 matchs avec statistiques détaillées par passage pour ménager le quota API-Football).
+- Lecture après 3-4 semaines : retour, calibration et écart modèle/marché par catégorie sur TOUS les candidats, sans biais de sélection. Pas encore fait : la cote de clôture (CLV).

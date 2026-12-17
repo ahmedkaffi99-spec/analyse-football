@@ -302,3 +302,24 @@ def test_juger_cotes_en_attente_aet_utilise_le_score_reglementaire(monkeypatch):
         assert resultat["jugees"] == 1
         ligne = db.scalars(select(HistCote)).first()
         assert ligne.resultat == "perdu"  # confirme la lecture de score.fulltime, pas goals
+
+
+def test_capture_run_agent_enregistre_tous_les_candidats_et_n_echoue_jamais():
+    from app.services.capture_historique import capturer_run_agent
+
+    class _Ae:
+        @staticmethod
+        def agent3_calcul_pool_candidats(donnees):
+            return {"H vs A": [_candidat("H vs A", _pick("Total", "Over", 1.9)), _candidat("H vs A", _pick("Total", "Under", 1.9, ligne=3.5), fixture_id_oddspapi="fxABC")]}
+
+    class _AeCasse:
+        @staticmethod
+        def agent3_calcul_pool_candidats(donnees):
+            raise RuntimeError("boom")
+
+    with SessionLocal() as db:
+        run = _run(db)
+        assert capturer_run_agent(db, run, {"x": 1}, _Ae) == 2
+        assert capturer_run_agent(db, run, None, _Ae) == 0            # pas de collecte : rien
+        assert capturer_run_agent(db, run, {"x": 1}, _AeCasse) == 0   # échec interne : jamais d'exception
+        assert db.query(HistCote).count() == 2
