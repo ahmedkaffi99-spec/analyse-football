@@ -105,16 +105,16 @@ def capturer_predictions(db, run, pool, comparaison=None):
     # TAILLE_LOT=1000 laisse une marge confortable.
     TAILLE_LOT = 1000
     moteur_insert = pg_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
-    inserees = 0
+    from sqlalchemy import func   # le rowcount d'un INSERT multi-lignes ON CONFLICT n'est pas fiable (constaté : -2) : on compte avant/après
+    avant = db.scalar(select(func.count()).select_from(HistCote).where(HistCote.jour == jour)) or 0
     for debut in range(0, len(lignes), TAILLE_LOT):
         lot = lignes[debut:debut + TAILLE_LOT]
         stmt = moteur_insert(HistCote).values(lot)
         stmt = stmt.on_conflict_do_nothing(
             index_elements=["jour", "fixture_id_oddspapi", "marche", "ligne", "selection"])
-        resultat = db.execute(stmt)
-        inserees += resultat.rowcount or 0
+        db.execute(stmt)
     db.commit()
-    return inserees
+    return (db.scalar(select(func.count()).select_from(HistCote).where(HistCote.jour == jour)) or 0) - avant
 
 
 def capturer_run_agent(db, run, donnees, ae):
