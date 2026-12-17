@@ -19,3 +19,16 @@
 
 ## Règle de gouvernance
 Aucun changement de règle sans mesure avant/après sur au moins 100 jambes ; tout résultat négatif est consigné tel quel.
+
+## Résultat du test historique (17/12/2026) — pari « à l'aveugle » sur les cotes en base
+Données : 2 052 matchs avec score et cotes captées (table `cotes`), marchés Over/Under du match, de l'équipe 1 et de l'équipe 2, lignes entières et demies (mise rendue si le total tombe pile). Retour par unité misée, mise fixe, sans modèle ni choix :
+
+| Tranche de cote | Retour (Over) | Retour (Under) |
+|---|---|---|
+| < 1,30 | −5 à −6 % | −2 à −6 % |
+| 1,30-1,50 | −4 à −7 % | −3 à −4 % |
+| 1,50-1,80 | −4 à −9 % | **+1 à +2,5 %** (non significatif : l'intervalle de confiance contient 0) |
+| 1,80-2,50 | −2 à −15 % | −0 à −5 % |
+| ≥ 2,50 | −7 à −31 % | −11 à −19 % |
+
+Lecture : aucun segment n'est significativement positif ; les cotes élevées (≥ 2,50) perdent le plus (biais favori/outsider classique) ; les « Under » de cote moyenne (1,50-1,80) sont les seuls proches de l'équilibre. Le marché est donc globalement efficace après marge : un gain durable ne peut venir que d'un modèle meilleur que le marché sur des segments précis, à prouver par le CLV et un backtest hors échantillon avant toute mise. Limite : plusieurs lignes d'un même match sont corrélées, les intervalles sont donc un peu trop étroits.
