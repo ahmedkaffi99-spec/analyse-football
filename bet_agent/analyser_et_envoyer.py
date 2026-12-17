@@ -447,6 +447,21 @@ from formatage_tickets import (  # noqa: E402,F401
 # purement modèle), sans retirer ni le code ni les cotes déjà collectées.
 # ------------------------------------------------------------
 POIDS_MARCHE = float(os.getenv("POIDS_MARCHE_OVERRIDE") or 0.65)
+
+# 17/12/2026 : CALIBRATION PAR CATÉGORIE. Sur les jambes jugées, la probabilité annoncée dépasse la réussite réelle de façon systématique dans certaines catégories (le modèle
+# sous-estime les gros scores, les tirs, les corners d'équipe). Chaque probabilité est donc baissée de l'écart observé de sa catégorie (en points ; écarts mesurés au 17/12/2026,
+# réduits d'un quart quand la catégorie compte moins de 100 jambes). Jamais relevée : une catégorie sous-estimée (corners du match) n'est pas touchée. Désactivable : CALIBRATION_CATEGORIES=0.
+BIAIS_CATEGORIE_PTS = {
+    "Total Tirs": 15.0, "Total Corners Équipe 1": 11.0, "Handicap": 8.0, "Total Cartons": 6.0, "Total Corners Équipe 2": 6.0, "Total Équipe 1": 7.0,
+    "Handicap Corners": 5.5, "Handicap Asiatique": 5.5, "BTTS": 4.5, "Double Chance": 5.5,
+}
+
+
+def calibrer_proba_categorie(proba, categorie):
+    """proba en fraction (0-1) -> proba corrigée du biais de sa catégorie (fraction, jamais négative)."""
+    actif = (os.getenv("CALIBRATION_CATEGORIES") or "1").strip().lower() not in ("0", "non", "false")
+    biais = BIAIS_CATEGORIE_PTS.get(categorie, 0.0) if actif else 0.0
+    return max(0.0, proba - biais / 100)
 # Fourchette de cote PAR JAMBE (demande explicite du 20/10/2026 : "les cotes min 1.2 et max 1.8").
 # Le plancher avait été retiré le matin même (coupon à 10 jambes entre 1.12 et 1.23, edges
 # négatifs) puis rétabli à 1.2, avec un plafond à 1.8. Modifiables sans code dans l'environnement
@@ -587,7 +602,7 @@ def evaluer_marches_toutes(marches, mu_home, mu_away, mu_corners=None, mu_carton
         if p_marche is None:
             continue
         p_modele = c["proba_modele_pct"] / 100
-        p = (1 - POIDS_MARCHE) * p_modele + POIDS_MARCHE * p_marche
+        p = calibrer_proba_categorie((1 - POIDS_MARCHE) * p_modele + POIDS_MARCHE * p_marche, c["categorie"])
         edge = calc_edge(p, c["cote"])
         c.update(proba_modele_pct=round(p * 100, 1), edge_pct=round(edge, 1) if edge is not None else None,
                  proba_poisson_pct=round(p_modele * 100, 1), proba_marche_pct=round(p_marche * 100, 1))
