@@ -50,13 +50,13 @@ on:
         type: string
         default: ""
       modele:
-        description: "10. Modèle qui pilote le run : deepseek (API officielle de la plateforme DeepSeek, par défaut, sans OpenRouter) · deepseek-openrouter · gpt-6.1-sol (ces deux-là passent par OpenRouter). Aucun repli : un modèle qui échoue fait échouer le run"
+        description: "10. Modèle qui pilote le run : deepseek-openrouter (par défaut tant que les crédits de l'API officielle sont épuisés) · deepseek (API officielle de la plateforme DeepSeek) · gpt-6.1-sol (ces deux-là passent par OpenRouter). Aucun repli : un modèle qui échoue fait échouer le run"
         type: choice
         options:
-          - "deepseek"
           - "deepseek-openrouter"
+          - "deepseek"
           - "gpt-6.1-sol"
-        default: "deepseek"
+        default: "deepseek-openrouter"
       modele_2:
         description: "11. Second modèle à comparer (optionnel) : il tourne APRÈS le premier, sur la MÊME collecte (mêmes données, un seul appel aux API sportives), sans vote. aucun = un seul modèle"
         type: choice
@@ -74,13 +74,13 @@ on:
           - "desactive"
         default: "actif"
       jambes:
-        description: "13. Nombre de jambes par coupon : min-max, remplace les minimums des trois profils (vide = Prudent 6-12 · Équilibré 7-12 · Gainer 8-12). Valeur invalide = défaut"
+        description: "13. Nombre de jambes par coupon : min-max, remplace les minimums des trois profils (vide = Prudent 2-6 · Équilibré 3-6 · Gainer 4-6). Valeur invalide = défaut"
         type: string
         default: ""
       bandes:
-        description: "14. Bandes de cote totale Prudent / Équilibré / Gainer (défaut 5-10 / 11-15 / 16-25). Valeur invalide = défaut"
+        description: "14. Bandes de cote totale Prudent / Équilibré / Gainer (défaut 2-4 / 4.5-7 / 7.5-12). Valeur invalide = défaut"
         type: string
-        default: "5-10 / 11-15 / 16-25"
+        default: "2-4 / 4.5-7 / 7.5-12"
       garder_matchs_commences:
         description: "19. Garder les matchs déjà commencés ou sur le point de commencer (run urgent) : non (défaut, ils sont retirés) ou oui (cotes d'avant-match, à vérifier sur 1xBet)"
         type: choice
