@@ -186,6 +186,14 @@ def tache_budget(args):
     return 0
 
 
+def tache_objectif(args):
+    """Objectif suivi (lecture seule) : retour par unité misée, taux de gain par profil et honnêteté des probabilités sur N jours."""
+    from app.services import objectif
+    with SessionLocal() as db:
+        print(objectif.texte_objectif(db, jours=args.jours))
+    return 0
+
+
 def tache_apprendre(args):
     """Étudie les jours déjà jugés (erreurs, jambes tueuses, fiabilité des probabilités) et alimente la mémoire de l'agent.
     --exporter FICHIER : copie la mémoire dans un fichier JSON (lecture seule, refuse d'écraser un fichier existant).
@@ -670,6 +678,8 @@ def main(argv=None):
     p_appr.add_argument("--exporter", metavar="FICHIER", help="sauvegarde la mémoire dans ce fichier JSON (lecture seule)")
     p_budget = sous.add_parser("budget", help="dépenses IA mesurées (par jour, par modèle) et budget restant, lecture seule")
     p_budget.add_argument("--jours", type=int, default=7, help="nombre de jours affichés (défaut 7)")
+    p_obj = sous.add_parser("objectif", help="objectif suivi : retour par unité misée, taux de gain par profil, honnêteté des probabilités (lecture seule)")
+    p_obj.add_argument("--jours", type=int, default=30, help="fenêtre en jours (défaut 30)")
     sous.add_parser("finaliser", help="clôture en « interrompu » un run resté en cours après l'arrêt du job (conserve les coûts, rien n'est envoyé)")
     sous.add_parser("tester-api", help="vérifie l'Edge Function api en ligne (jeton du Vault)")
     sous.add_parser("modeles-gratuits", help="liste les modèles gratuits d'OpenRouter (identifiants exacts)")
@@ -701,7 +711,7 @@ def main(argv=None):
         with SessionLocal() as db:
             cloturer_runs_interrompus(db)
     taches = {"run": tache_run, "verifier": tache_verifier, "planifier-verification": tache_planifier, "live": tache_live, "envoyer": tache_envoyer,
-              "tester-api": tache_tester_api, "backfill": tache_backfill, "apprendre": tache_apprendre, "budget": tache_budget, "finaliser": tache_finaliser}
+              "tester-api": tache_tester_api, "backfill": tache_backfill, "apprendre": tache_apprendre, "budget": tache_budget, "objectif": tache_objectif, "finaliser": tache_finaliser}
     return taches[args.tache](args)
 
 

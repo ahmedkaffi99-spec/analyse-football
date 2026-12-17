@@ -293,6 +293,11 @@ def memoire_pour_prompt(db, max_etudes=6, jours_stats=JOURS_STATS):
              "justifie-le en une phrase."]
     if lignes:
         blocs.append(f"FIABILITÉ RÉELLE sur les {jours_stats} derniers jours ({stats['jambes_jugees']} jambes jugées ; « TROP OPTIMISTE » = tu as surestimé cette catégorie, sois plus prudent) :\n" + "\n".join(lignes))
+    try:
+        from app.services import objectif
+        blocs.append(objectif.texte_objectif(db))
+    except Exception:   # le suivi d'objectif est informatif : jamais d'échec du run pour lui
+        pass
     for e in etudes:
         blocs.append(f"ÉTUDE DU {e.jour.isoformat()} :\n{e.contenu}")
     return "\n\n".join(blocs)
