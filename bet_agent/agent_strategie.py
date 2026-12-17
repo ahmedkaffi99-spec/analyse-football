@@ -134,6 +134,23 @@ def seuil_catalogue(profils):
     return min([p.get("proba_min_pct", SEUIL_PROBA_CATALOGUE) for p in profils] or [SEUIL_PROBA_CATALOGUE])
 
 
+# 17/12/2026 (handicaps +4/+5 contre le Real ou le Barça, « Moins de 5,5 buts » dans leurs matchs : ils finissent à 5-7 buts d'écart) : quand le modèle seul dépasse le marché de 20
+# points ou plus, il se trompe (Poisson sous-estime les gros scores des grands clubs). Sur ~1 500 jambes jugées : écart < 20 points = 70 à 74 % réels pour 71 % annoncés ;
+# écart >= 20 points (264 jambes) = 59,8 % réels pour 71,7 % annoncés. Ces paris ne sont plus montrés à l'IA (ECART_MODELE_MARCHE_MAX, 0 = désactivé).
+try:
+    ECART_MODELE_MARCHE_MAX = max(0.0, float(os.getenv("ECART_MODELE_MARCHE_MAX") or "20"))
+except ValueError:
+    ECART_MODELE_MARCHE_MAX = 20.0
+
+
+def ecart_modele_marche_excessif(pick):
+    """True si le modèle seul dépasse le marché de ECART_MODELE_MARCHE_MAX points ou plus (écart inconnu = pas d'exclusion)."""
+    poisson, marche = pick.get("proba_poisson_pct"), pick.get("proba_marche_pct")
+    if not ECART_MODELE_MARCHE_MAX or poisson is None or marche is None:
+        return False
+    return poisson - marche >= ECART_MODELE_MARCHE_MAX
+
+
 def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozenset(), avis=None, paris_exclus=frozenset()):
     """Renvoie ({id: sélection}, texte du catalogue groupé par match) — FILTRÉ et TRIÉ par
     Python (demande explicite du 01/10/2026 : "réduire les tâches de l'IA, augmenter Python") :
@@ -153,6 +170,7 @@ def construire_catalogue(pool, seuil_proba=SEUIL_PROBA_CATALOGUE, ecartes=frozen
             (c for c in candidats if c["pick"].get("proba_modele_pct") is not None
              and c["pick"]["proba_modele_pct"] >= seuil_proba
              and cote_jambe_admissible(c["pick"].get("cote"))
+             and not ecart_modele_marche_excessif(c["pick"])
              and c["pick"].get("categorie") not in exclues),
             key=lambda c: c["pick"]["proba_modele_pct"], reverse=True)[:CATALOGUE_MAX_PAR_MATCH]
         if not retenus:
