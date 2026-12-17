@@ -7,6 +7,15 @@ import profils_smart
 from moteur import profils_risque as pr
 
 
+@pytest.fixture(autouse=True)
+def _anciens_defauts(monkeypatch):
+    """Ce fichier teste le MÉCANISME des bandes et du nombre de jambes avec les anciens défauts (5-12 jambes, 5-10 / 11-15 / 16-25) ; les nouveaux défauts (17/12/2026) sont testés dans test_defauts_prudence_17_12.py."""
+    monkeypatch.setattr(profils_smart, "NB_JAMBES_MIN_COUPON", 5)
+    monkeypatch.setattr(profils_smart, "NB_JAMBES_MAX_COUPON", 12)
+    monkeypatch.setattr(profils_smart, "BANDES_DEFAUT", {"prudent": (5.0, 10.0), "equilibre": (11.0, 15.0), "risque": (16.0, 25.0)})
+    monkeypatch.setattr(profils_smart, "JAMBES_MIN_PAR_NIVEAU", {"prudent": 6, "equilibre": 7, "risque": 8})
+
+
 def test_profils_par_defaut_cinq_a_douze_jambes_et_bandes_espacees():
     p = profils_smart.profils()
     # 14/11/2026 : « au lieu de cote haute, choisis plus de matchs » : minimum de jambes par profil 6 / 7 / 8 (maximum 12) ; le champ « jambes » du formulaire les remplace.

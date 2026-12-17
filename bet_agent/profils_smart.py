@@ -13,12 +13,15 @@ COULEURS = ["🟢", "🟠", "🔴"]
 # des intervalles de cote totale ESPACÉS (aucun chevauchement). Bandes par défaut (08/11/2026, après l'étude des 3 derniers jours : 12-20 et 25-50 donnaient environ 7 % et 3 % de chance de
 # gagner, soit 0 coupon sur 12 le 8/11) : PRUDENT 5-10, ÉQUILIBRÉ 11-15, GAINER 16-25 ; modifiables par les
 # variables BANDE_COTE_PRUDENT / BANDE_COTE_EQUILIBRE / BANDE_COTE_RISQUE (« min-max »). Ce sont des contraintes vérifiées par Python, pas une promesse de gain.
-NB_JAMBES_MIN_COUPON = 5
-NB_JAMBES_MAX_COUPON = 12
-BANDES_DEFAUT = {"prudent": (5.0, 10.0), "equilibre": (11.0, 15.0), "risque": (16.0, 25.0)}
+# 17/12/2026 (« diminue le risque, réduis les cotes totales pour améliorer la chance de gagner ») : bandes plus basses et coupons plus courts. Historique : les coupons de 11 jambes
+# ou plus n'ont jamais gagné, la probabilité annoncée est trop optimiste (79 % annoncés pour 69 % réels) et chaque jambe ajoutée la multiplie. Nouveau défaut : PRUDENT 2-4 (2 à 4
+# jambes), ÉQUILIBRÉ 4,5-7 (3 à 5), GAINER 7,5-12 (4 à 6) ; toujours modifiables par BANDE_COTE_* et le champ « jambes ».
+NB_JAMBES_MIN_COUPON = 2
+NB_JAMBES_MAX_COUPON = 6
+BANDES_DEFAUT = {"prudent": (2.0, 4.0), "equilibre": (4.5, 7.0), "risque": (7.5, 12.0)}
 # 14/11/2026 (« au lieu de cote haute, choisis plus de matchs ») : pour atteindre sa bande de cote, chaque profil combine PLUS de matchs à cote modérée plutôt que peu de jambes à cote haute.
 # Minimum de jambes par défaut : prudent 6, équilibré 7, gainer 8 (maximum 12). Le champ « jambes » du formulaire (ex. « 5-12 ») remplace ces minimums pour les trois profils.
-JAMBES_MIN_PAR_NIVEAU = {"prudent": 6, "equilibre": 7, "risque": 8}
+JAMBES_MIN_PAR_NIVEAU = {"prudent": 2, "equilibre": 3, "risque": 4}
 
 
 def bande_cote(niveau):
@@ -71,7 +74,7 @@ def analyser_intervalle(texte, entier=False):
 
 
 def profils(un_pari_par_match=True, contraintes=True, jambes=None, bandes=None, max_coupons_par_match=None):
-    """jambes : (min, max) de jambes par coupon pour les trois profils (défaut : minimum par profil JAMBES_MIN_PAR_NIVEAU, maximum 12). bandes : {niveau: (min, max)} de cote totale (défaut : variables BANDE_COTE_* puis 5-10 / 11-15 / 16-25).
+    """jambes : (min, max) de jambes par coupon pour les trois profils (défaut : minimum par profil JAMBES_MIN_PAR_NIVEAU, maximum 12). bandes : {niveau: (min, max)} de cote totale (défaut : variables BANDE_COTE_* puis 2-4 / 4,5-7 / 7,5-12).
     max_coupons_par_match : nombre maximal de coupons du run où un même match peut figurer (défaut 2, variable MAX_COUPONS_PAR_MATCH ; 0 = pas de plafond)."""
     jambes_max = jambes[1] if jambes else NB_JAMBES_MAX_COUPON
     plafond_match = _entier_env("MAX_COUPONS_PAR_MATCH", 2) if max_coupons_par_match is None else max_coupons_par_match

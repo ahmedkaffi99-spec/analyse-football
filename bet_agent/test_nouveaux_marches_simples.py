@@ -41,3 +41,14 @@ def test_reglement_et_libelles_des_nouveaux_marches():
     assert vr.grader_pick({"categorie": "Pair/Impair Équipe 1", "selection": "Even", "handicap": None}, 2, 1) == "gagne"
     s = {"match": "Lens vs Bodo/Glimt", "pick": {"categorie": "Handicap Corners", "selection": "2", "handicap": -1.5, "marche": "Corners - Handicap (-1.5)", "cote": 1.3}}
     assert "Bodo/Glimt +1.5 (handicap de corners)" in ft._libelle_pari_court(s)
+
+
+def test_matchs_commences_gardes_quand_le_filtre_est_desactive(monkeypatch):
+    """12/12/2026 : GARDER_MATCHS_COMMENCES=1 (run urgent) garde aussi les matchs dont le coup d'envoi est passé, dans le second filtre du pipeline."""
+    passe = "2020-01-01T10:00:00+00:00"
+    m = {"oddspapi": {"start_time": passe}, "api_football": {}, "match_demande": {"home": "A", "away": "B"}}
+    monkeypatch.delenv("GARDER_MATCHS_COMMENCES", raising=False)
+    assert ae._filtrer_coup_envoi_local([m]) == []
+    monkeypatch.setenv("GARDER_MATCHS_COMMENCES", "1")
+    assert ae._filtrer_coup_envoi_local([m]) == [m]
+    assert ae.verifier_fraicheur_matchs([m]) == [m]

@@ -14,15 +14,15 @@ def test_defauts_donnent_trois_profils_de_risque_sans_cote_imposee():
     assert [p["cle"] for p in liste] == ["coupon1", "coupon2", "coupon3"]
     assert all(not any(k in p for k in ("cote_min", "cote_max", "proba_min_pct", "proba_max_pct", "prefere_cote_elevee")) for p in liste)
     bandes = [(p["cote_totale_min"], p["cote_totale_max"]) for p in liste]
-    assert bandes == [(5.0, 10.0), (11.0, 15.0), (16.0, 25.0)] and min(b[0] for b in bandes) >= 5
+    assert bandes == [(2.0, 4.0), (4.5, 7.0), (7.5, 12.0)] and min(b[0] for b in bandes) >= 2
     assert all(bandes[i][1] < bandes[i + 1][0] for i in range(2))                      # intervalles espacés : aucun chevauchement
     assert all(p["consigne"] for p in liste) and len({p["consigne"] for p in liste}) == 3
     # règles de cohérence conservées : 5 à 12 jambes (Python), un match dans un seul coupon, un pari par match
-    assert all(p["nb_jambes"] == 12 and p["jambes_max_par_match"] == 1 and p["match_repete_autorise"] is True for p in liste)
-    assert [p["nb_jambes_min"] for p in liste] == [6, 7, 8]      # 14/11/2026 : plus de matchs plutôt que des cotes hautes (minimum par profil)
+    assert all(p["nb_jambes"] == 6 and p["jambes_max_par_match"] == 1 and p["match_repete_autorise"] is True for p in liste)
+    assert [p["nb_jambes_min"] for p in liste] == [2, 3, 4]      # 17/12/2026 : coupons plus courts, cotes plus basses (minimum par profil)
     assert s["moteur"] == "agent" and s["cote_min_jambe"] == "0" and s["cote_max_jambe"] == "0" and s["ignorer_diversite"] == "true"
     # 15/12/2026 : modèle par défaut = DeepSeek (API officielle de la plateforme), sans OpenRouter ni vote (les modèles OpenRouter restent choisissables)
-    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek", "pilote": "", "reutiliser": ""}]
+    assert json.loads(s["matrice"]) == [{"etiquette": "deepseek-openrouter", "pilote": "deepseek/deepseek-v4.1-flash", "reutiliser": ""}]
     assert s["vote"] == "aucun" and s["ttl"] == "43200" and s["telegram"] == ""
     assert all(p["max_coupons_par_match"] == 2 for p in liste)   # un même match dans 2 coupons au plus
 
@@ -44,7 +44,7 @@ def test_choix_du_formulaire_sont_appliques():
 def test_anciens_champs_de_cote_et_de_nombre_de_coupons_sont_ignores():
     """Un ancien appel qui fournirait NB_COUPONS ou COTE_COUPON_n ne peut plus changer la bande ni le nombre de coupons."""
     liste = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", "NB_COUPONS": "5", "COTE_COUPON_1": "50-100"})["profils"])
-    assert len(liste) == 3 and [p["cote_totale_max"] for p in liste] == [10.0, 15.0, 25.0]
+    assert len(liste) == 3 and [p["cote_totale_max"] for p in liste] == [4.0, 7.0, 12.0]
 
 
 def test_modeles_et_vote():
@@ -111,8 +111,8 @@ def test_jambes_et_bandes_parametrables_avec_defaut_en_cas_de_valeur_invalide():
     liste = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", "JAMBES": "3-6", "BANDES": "5-8 / 10-18 / 22-40"})["profils"])
     assert [(p["nb_jambes_min"], p["nb_jambes"], p["cote_totale_min"], p["cote_totale_max"]) for p in liste] == [(3, 6, 5.0, 8.0), (3, 6, 10.0, 18.0), (3, 6, 22.0, 40.0)]
     defaut = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", "JAMBES": "abc", "BANDES": "5-8 / 10-18"})["profils"])
-    assert [(p["nb_jambes_min"], p["nb_jambes"], p["cote_totale_min"]) for p in defaut] == [(6, 12, 5.0), (7, 12, 11.0), (8, 12, 16.0)]
+    assert [(p["nb_jambes_min"], p["nb_jambes"], p["cote_totale_min"]) for p in defaut] == [(2, 6, 2.0), (3, 6, 4.5), (4, 6, 7.5)]
     vide = json.loads(pf.construire({"EVENEMENT": "schedule"})["profils"])
-    assert [(p["nb_jambes_min"], p["nb_jambes"]) for p in vide] == [(6, 12), (7, 12), (8, 12)]
+    assert [(p["nb_jambes_min"], p["nb_jambes"]) for p in vide] == [(2, 6), (3, 6), (4, 6)]
     saisi = json.loads(pf.construire({"EVENEMENT": "workflow_dispatch", "JAMBES": "5-12"})["profils"])      # une saisie remplace les minimums des trois profils
     assert [(p["nb_jambes_min"], p["nb_jambes"]) for p in saisi] == [(5, 12)] * 3

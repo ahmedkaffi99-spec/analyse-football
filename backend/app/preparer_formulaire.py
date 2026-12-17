@@ -12,7 +12,7 @@ from profils_smart import COULEURS, NIVEAUX, analyser_intervalle, profils  # noq
 # 14/11/2026 : Gemini et Claude retirés du formulaire (choix de l'utilisateur après la comparaison du 13/11) ; restent DeepSeek (OpenRouter ou API officielle) et GPT-6.1 Sol.
 MODELES = {"deepseek": "", "deepseek-openrouter": "deepseek/deepseek-v4.1-flash", "gpt-6.1-sol": "openai/gpt-6.1-sol"}
 # Modèle par défaut (formulaire et passages planifiés) : DeepSeek via OpenRouter, un seul modèle sans vote (07/11/2026). L'API officielle DeepSeek reste choisissable (« deepseek »).
-MODELE_DEFAUT = "deepseek"   # 15/12/2026 : API officielle de la plateforme DeepSeek par défaut, sans OpenRouter (les modèles OpenRouter restent choisissables à la main)
+MODELE_DEFAUT = "deepseek-openrouter"   # 17/12/2026 : crédits de l'API officielle DeepSeek épuisés, DeepSeek via OpenRouter par défaut (« deepseek » reste choisissable à la main)
 NIVEAUX_TECH = ("prudent", "equilibre", "risque")
 VOTE_DEFAUT = "openai/gpt-6.1-sol"
 
