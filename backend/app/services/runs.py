@@ -245,6 +245,15 @@ def executer_run(run_id, envoyer_telegram=False, rediger=True, depuis_run=None, 
                 run.detail = (resultat_agent.get("raison_abandon") or resultat_agent.get("arret")
                               or "Agent pilote : aucune sélection retenue.")
                 run.detail = (run.detail[:1500] + texte_couts_pour_detail(resultat_agent.get("couts")))   # une dépense n'est jamais perdue
+            # Capture de TOUS les paris candidats (17/12/2026) : le statut du run est commité d'abord, la capture ne peut plus rien emporter avec elle.
+            db.commit()
+            try:
+                from app.services.capture_historique import capturer_run_agent
+                n_captures = capturer_run_agent(db, run, donnees, ae)
+                print(f"   📸 [Capture historique] {n_captures} pari(s) candidat(s) enregistré(s) pour jugement après les matchs.")
+            except Exception as e:   # jamais faire échouer le vrai run pour une capture
+                db.rollback()
+                print(f"   ⚠️ Capture historique indisponible ({pipeline.masquer_secrets(str(e))[:150]}).")
             return
 
         if moteur == "central" and depuis_run:

@@ -117,6 +117,24 @@ def capturer_predictions(db, run, pool, comparaison=None):
     return inserees
 
 
+def capturer_run_agent(db, run, donnees, ae):
+    """Moteur agent (17/12/2026) : le chemin « agent » de runs.executer_run retournait AVANT la capture, donc hist_cotes n'avait plus rien reçu depuis le 12/10/2026.
+    Capture TOUS les paris candidats du run (pas seulement ceux du coupon) avec la cote vue au moment du choix, pour pouvoir les juger après les matchs et mesurer
+    honnêtement le ROI et la calibration sans biais de sélection. Jamais bloquant : renvoie le nombre de lignes insérées, 0 en cas d'échec (la session est alors annulée)."""
+    if donnees is None:
+        return 0
+    try:
+        pool = ae.agent3_calcul_pool_candidats(donnees)
+        return capturer_predictions(db, run, pool, comparaison=[])   # comparaison=[] : aucune comparaison de moteurs (coût et fragilité inutiles ici)
+    except Exception as e:
+        db.rollback()
+        print(f"   ⚠️ Capture historique (agent) indisponible : {type(e).__name__} {str(e)[:150]}")
+        return 0
+
+
+MAX_FIXTURES_STATS_PAR_PASSAGE = 25   # plafond d'appels API-Football (statistiques finales) par passage de jugement : le reste est jugé au passage suivant
+
+
 def juger_cotes_en_attente(db):
     """Associe le résultat réel (gagne/perdu/push/non_verifiable) à chaque hist_cotes non
     encore jugée dont le match est terminé — même règles que verification.py::verifier_jambes
@@ -133,6 +151,7 @@ def juger_cotes_en_attente(db):
     scores = {}
     maintenant = datetime.now(timezone.utc)
     compte = {"jugees": 0, "pas_termine": 0}
+    fixtures_stats = set()   # fixtures dont les statistiques finales ont déjà été demandées à ce passage
 
     def _non_resolu(row):
         # Péremption (délai dépassé depuis le coup d'envoi, sans verdict) -> "perime", jamais
@@ -181,7 +200,11 @@ def juger_cotes_en_attente(db):
             continue
 
         type_stat = vr.STAT_API_FOOTBALL_PAR_CATEGORIE.get(row.categorie)
+        if type_stat and row.fixture_id_api_football not in fixtures_stats and len(fixtures_stats) >= MAX_FIXTURES_STATS_PAR_PASSAGE:
+            compte["pas_termine"] += 1   # plafond d'appels atteint : jugé au prochain passage (resultat reste vide)
+            continue
         if type_stat:
+            fixtures_stats.add(row.fixture_id_api_football)
             stats = (vr.recuperer_statistiques_finales_api_football(row.fixture_id_api_football, domicile)
                      if row.fixture_id_api_football else None)
             if stats is None:

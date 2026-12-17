@@ -149,6 +149,12 @@ def tache_verifier(args):
     with SessionLocal() as db:
         compte = verifier_coupons_en_attente(db)
         print(f"🔎 Jambes jugées : {dict(compte) or 'aucune (rien en attente ou matchs pas terminés)'}")
+        try:   # paris candidats enregistrés (hist_cotes) : jugés après les matchs pour mesurer le ROI et la calibration sans biais de sélection ; jamais bloquant
+            from app.services.capture_historique import juger_cotes_en_attente
+            print(f"📚 Paris candidats jugés : {juger_cotes_en_attente(db)}")
+        except Exception as e:
+            db.rollback()
+            print(f"ℹ️ Jugement des paris candidats impossible : {str(e)[:120]}")
         if args.telegram:
             _, ae, _ = pipeline.modules()
             # Heure limite du plan dépassée : rapport final envoyé même si un match manque (partiel).
