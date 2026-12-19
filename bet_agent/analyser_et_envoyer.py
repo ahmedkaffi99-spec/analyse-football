@@ -261,7 +261,7 @@ OPENROUTER_MODELS = [m.strip() for m in (os.getenv("OPENROUTER_MODELES") or OPEN
 # mêmes vagues qu'OpenRouter : la 1re vague mêle les trois fournisseurs.
 # « or » et non valeur par défaut de getenv : le workflow transmet une variable VIDE quand
 # elle n'est pas définie, ce qui donnait une liste vide (Groq et Gemini jamais appelés, run 10).
-GROQ_MODELES = [m.strip() for m in (os.getenv("GROQ_MODELES") or "openai/gpt-oss-120b,qwen/qwen3.8-27b").split(",")
+GROQ_MODELES = [m.strip() for m in (os.getenv("GROQ_MODELES") or "openai/gpt-oss-120b,llama-3.3-70b-versatile").split(",")
                 if m.strip()]
 GEMINI_MODELES = [m.strip() for m in (os.getenv("GEMINI_MODELES") or "gemini-3.8-flash,gemini-3.7-flash").split(",")
                   if m.strip()]
