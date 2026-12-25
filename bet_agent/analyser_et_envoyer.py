@@ -448,6 +448,22 @@ from formatage_tickets import (  # noqa: E402,F401
 # ------------------------------------------------------------
 POIDS_MARCHE = float(os.getenv("POIDS_MARCHE_OVERRIDE") or 0.65)
 
+# 25/12/2026 : poids PAR FAMILLE. Marchés de BUTS (total, équipe, handicap, 1X2, double chance, BTTS...) : 90 % marché / 10 % modèle. Mesures concordantes (Brier, plus bas = mieux) :
+# 10 791 matchs Pinnacle, optimum du modèle 0 % (docs/phase4-historique.md) ; 1 397 jambes jugées 0,2089 à 35 % contre 0,2074 à 10 % ; 1 503 lignes candidates (69 matchs) 0,1647 contre 0,1602.
+# Marchés STATISTIQUES (corners, cartons, tirs, fautes, hors-jeux) : inchangé (65 %), le modèle y fait jeu égal avec le marché (corners, 47 matchs : 0,1838 à 35 % contre 0,1866 à 0 %).
+# POIDS_MARCHE_BUTS=0.65 rétablit l'ancien mélange ; POIDS_MARCHE_OVERRIDE, s'il est défini, s'impose à toutes les familles.
+MOTS_MARCHES_STATISTIQUES = ("corner", "carton", "tir", "faute", "hors-jeu")
+
+
+def poids_marche_de(categorie):
+    """Poids du marché (0-1) dans la probabilité finale, selon la famille de la catégorie."""
+    if os.getenv("POIDS_MARCHE_OVERRIDE") or any(m in (categorie or "").lower() for m in MOTS_MARCHES_STATISTIQUES):
+        return POIDS_MARCHE
+    try:
+        return min(1.0, max(0.0, float(os.getenv("POIDS_MARCHE_BUTS") or 0.90)))
+    except ValueError:
+        return 0.90
+
 # 17/12/2026 : CALIBRATION PAR CATÉGORIE. Sur les jambes jugées, la probabilité annoncée dépasse la réussite réelle de façon systématique dans certaines catégories (le modèle
 # sous-estime les gros scores, les tirs, les corners d'équipe). Chaque probabilité est donc baissée de l'écart observé de sa catégorie (en points ; écarts mesurés au 17/12/2026,
 # réduits d'un quart quand la catégorie compte moins de 100 jambes). Jamais relevée : une catégorie sous-estimée (corners du match) n'est pas touchée.
@@ -605,7 +621,8 @@ def evaluer_marches_toutes(marches, mu_home, mu_away, mu_corners=None, mu_carton
         if p_marche is None:
             continue
         p_modele = c["proba_modele_pct"] / 100
-        p = calibrer_proba_categorie((1 - POIDS_MARCHE) * p_modele + POIDS_MARCHE * p_marche, c["categorie"])
+        poids = poids_marche_de(c["categorie"])
+        p = calibrer_proba_categorie((1 - poids) * p_modele + poids * p_marche, c["categorie"])
         edge = calc_edge(p, c["cote"])
         c.update(proba_modele_pct=round(p * 100, 1), edge_pct=round(edge, 1) if edge is not None else None,
                  proba_poisson_pct=round(p_modele * 100, 1), proba_marche_pct=round(p_marche * 100, 1))

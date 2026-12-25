@@ -38,3 +38,19 @@ Lecture : aucun segment n'est significativement positif ; les cotes élevées (�
 - Désormais, chaque run agent enregistre tous les paris candidats (cote vue au moment du choix, probabilité et edge de Python, catégorie, match) dans `hist_cotes` (une ligne par pari et par jour, première cote vue conservée), sans toucher au coupon.
 - Chaque passage de vérification juge ces paris une fois les matchs terminés (même règles que les jambes de coupon ; au plus 25 matchs avec statistiques détaillées par passage pour ménager le quota API-Football).
 - Lecture après 3-4 semaines : retour, calibration et écart modèle/marché par catégorie sur TOUS les candidats, sans biais de sélection. Pas encore fait : la cote de clôture (CLV).
+
+## Peut-on améliorer les 35 % du modèle ? (25/12/2026)
+**Correction** : `fd_matchs` contient 18 681 matchs (2016-2026) avec tirs, corners, cartons et cotes d'ouverture/clôture Pinnacle et Bet365. Le document disait à tort que les cotes historiques manquaient.
+
+| Test | Échantillon | Résultat |
+|---|---|---|
+| Poids optimal d'un modèle Dixon-Coles face à Pinnacle (Phase 4) | 10 791 matchs | **0 %** |
+| Mélange de production, jambes jugées (Brier) | 1 397 | marché 0,2076 ; 10 % : 0,2074 ; 35 % : 0,2089 ; modèle seul 0,2259 |
+| Idem, buts, tous les candidats | 1 503 lignes, 69 matchs | 0 % : 0,1592 ; 10 % : 0,1602 ; 35 % : 0,1647 (écart 35-10 : 0,0045 ± 0,0032) |
+| Idem, corners, tous les candidats | 1 462 lignes, 47 matchs | 0 % : 0,1866 ; 35 % : 0,1838 (non significatif) |
+| Ajouter Pinnacle à Bet365, Plus/Moins 2,5 | 11 513 matchs | aucun gain (0,00004 ± 0,00008) |
+
+**Cote Bet365 comparée au prix juste Pinnacle, à l'ouverture (1X2 et Plus/Moins 2,5)** : retour de −2,5 à −9,9 % quand la cote est plus de 3 % sous le prix juste ; environ 0 % (marge 10 à 15 points) quand elle est au-dessus (surtout des cotes >= 3). Comparer les prix réduit la perte, sans gain prouvé.
+
+**Décision** : marchés de buts à 90 % marché / 10 % modèle ; statistiques inchangées (65/35).
+**Suite** : (1) comparer chaque cote 1xBet au prix juste Pinnacle (API-Football, identifiant 4) ; (2) enregistrer la cote de clôture ; (3) moteur par équipe pour tirs et tirs cadrés, meilleur que 1xBet en Phase 6 (environ 3 sigma, petit échantillon), si 1xBet ressert ces marchés ; (4) compositions officielles une heure avant le match.
