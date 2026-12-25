@@ -261,7 +261,7 @@ OPENROUTER_MODELS = [m.strip() for m in (os.getenv("OPENROUTER_MODELES") or OPEN
 # mêmes vagues qu'OpenRouter : la 1re vague mêle les trois fournisseurs.
 # « or » et non valeur par défaut de getenv : le workflow transmet une variable VIDE quand
 # elle n'est pas définie, ce qui donnait une liste vide (Groq et Gemini jamais appelés, run 10).
-GROQ_MODELES = [m.strip() for m in (os.getenv("GROQ_MODELES") or "openai/gpt-oss-120b,qwen/qwen3.8-27b").split(",")
+GROQ_MODELES = [m.strip() for m in (os.getenv("GROQ_MODELES") or "openai/gpt-oss-120b,llama-3.3-70b-versatile").split(",")
                 if m.strip()]
 GEMINI_MODELES = [m.strip() for m in (os.getenv("GEMINI_MODELES") or "gemini-3.8-flash,gemini-3.7-flash").split(",")
                   if m.strip()]
@@ -450,7 +450,10 @@ POIDS_MARCHE = float(os.getenv("POIDS_MARCHE_OVERRIDE") or 0.65)
 
 # 17/12/2026 : CALIBRATION PAR CATÉGORIE. Sur les jambes jugées, la probabilité annoncée dépasse la réussite réelle de façon systématique dans certaines catégories (le modèle
 # sous-estime les gros scores, les tirs, les corners d'équipe). Chaque probabilité est donc baissée de l'écart observé de sa catégorie (en points ; écarts mesurés au 17/12/2026,
-# réduits d'un quart quand la catégorie compte moins de 100 jambes). Jamais relevée : une catégorie sous-estimée (corners du match) n'est pas touchée. Désactivable : CALIBRATION_CATEGORIES=0.
+# réduits d'un quart quand la catégorie compte moins de 100 jambes). Jamais relevée : une catégorie sous-estimée (corners du match) n'est pas touchée.
+# 25/12/2026 : DÉSACTIVÉE PAR DÉFAUT. Ces biais venaient des seules jambes CHOISIES (biais de sélection). Mesure sur TOUS les paris candidats (hist_cotes, 17 au 22/12, 69 matchs, 1 156 paris
+# de ces catégories, proba >= 60 %) : écart réel - annoncé +1,3 point sans calibration (marge 4,0) contre +8,3 avec ; Brier 0,2028 contre 0,2103. Elle dégradait les probabilités et faisait
+# disparaître ces marchés des coupons au profit de « Total » et « Total Équipe 2 » (jamais pénalisés). Réactivable : CALIBRATION_CATEGORIES=1, seulement avec des biais mesurés sur les candidats.
 BIAIS_CATEGORIE_PTS = {
     "Total Tirs": 15.0, "Total Corners Équipe 1": 11.0, "Handicap": 8.0, "Total Cartons": 6.0, "Total Corners Équipe 2": 6.0, "Total Équipe 1": 7.0,
     "Handicap Corners": 5.5, "Handicap Asiatique": 5.5, "BTTS": 4.5, "Double Chance": 5.5,
@@ -459,7 +462,7 @@ BIAIS_CATEGORIE_PTS = {
 
 def calibrer_proba_categorie(proba, categorie):
     """proba en fraction (0-1) -> proba corrigée du biais de sa catégorie (fraction, jamais négative)."""
-    actif = (os.getenv("CALIBRATION_CATEGORIES") or "1").strip().lower() not in ("0", "non", "false")
+    actif = (os.getenv("CALIBRATION_CATEGORIES") or "0").strip().lower() in ("1", "oui", "true")
     biais = BIAIS_CATEGORIE_PTS.get(categorie, 0.0) if actif else 0.0
     return max(0.0, proba - biais / 100)
 # Fourchette de cote PAR JAMBE (demande explicite du 20/10/2026 : "les cotes min 1.2 et max 1.8").

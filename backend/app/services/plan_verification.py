@@ -193,6 +193,7 @@ def planifier(db, run_id=None, coupon_ids=None, notifier=None, avec_ia=True):
     for ancien in db.scalars(select(PlanVerification).where(PlanVerification.run_id == run,
                                                             PlanVerification.rapport_final_envoye.is_(False))):
         db.delete(ancien)
+    db.flush()   # 19/12/2026 : DELETE AVANT INSERT. Sans flush, SQLAlchemy insère d'abord le nouveau plan et viole la contrainte unique uq_plans_run_non_clos (replanifier un run déjà planifié plantait)
     db.add(PlanVerification(run_id=run, plan=plan))
     db.commit()
     if notifier:
