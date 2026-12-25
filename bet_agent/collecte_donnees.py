@@ -159,6 +159,8 @@ MARCHES_API_FOOTBALL_VALIDES = {
     "Odd Even Full Time", "Corners - Handicap", "Odd Even Team 1", "Odd Even Team 2", "Corners - Odd Even", "Corners - 1X2", "Corners - Double Chance",
 }
 
+MARCHES_PINNACLE = {}   # {fixture_id API-Football: marchés Pinnacle} reçus avec les cotes 1xBet du même appel
+
 _appels_odds_api_football_consommes = 0  # compteur réel, jamais estimé — voir rapport de run
 
 
@@ -189,6 +191,7 @@ def recuperer_marches_pour_fixture_api_football(fixture_id_api_football):
               f"jamais présentées comme actuelles.")
         return None
 
+    MARCHES_PINNACLE[fixture_id_api_football] = getattr(resultat, "marches_pinnacle", None) or []
     if resultat.marches_indisponibles:
         print(f"      → Marchés API-Football indisponibles pour ce match : "
               f"{', '.join(resultat.marches_indisponibles)}")
@@ -2053,6 +2056,7 @@ def collecter_donnees():
                                else (donnees_af or {}).get("fixture_date")),
                 "tous_marches": tous_marches,
                 "cotes_bookmakers": cotes_bookmakers,
+                "marches_pinnacle": MARCHES_PINNACLE.get(fixture_id_oddspapi) if FOURNISSEUR_COTES == "api_football" else None,
             },
             "serper": contexte_web,
             "stats_historiques": {"home": stats_home, "away": stats_away},

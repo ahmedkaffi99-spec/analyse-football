@@ -54,3 +54,8 @@ Lecture : aucun segment n'est significativement positif ; les cotes élevées (�
 
 **Décision** : marchés de buts à 90 % marché / 10 % modèle ; statistiques inchangées (65/35).
 **Suite** : (1) comparer chaque cote 1xBet au prix juste Pinnacle (API-Football, identifiant 4) ; (2) enregistrer la cote de clôture ; (3) moteur par équipe pour tirs et tirs cadrés, meilleur que 1xBet en Phase 6 (environ 3 sigma, petit échantillon), si 1xBet ressert ces marchés ; (4) compositions officielles une heure avant le match.
+
+## Comparaison Pinnacle : étape 1, observation (25/12/2026)
+- L'appel `/odds` ne filtre plus sur 1xBet : la même réponse fournit aussi Pinnacle, sans appel supplémentaire.
+- `bet_agent/reference_pinnacle.py` calcule pour chaque pari la probabilité Pinnacle sans marge et la valeur de la cote 1xBet (cote x probabilité - 1), enregistrées dans `hist_cotes` (`proba_pinnacle_pct`, `ev_pinnacle_pct`).
+- Aucun effet sur le choix des paris. Étape 2, à décider après environ 3 semaines de paris jugés : écarter les paris très en dessous du prix juste si leur retour est nettement plus mauvais.
