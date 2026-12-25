@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.models import Coupon, Jambe
 from app.services import pipeline
+from app.services.envoyes import condition_coupon_envoye
 
 
 def paris_deja_pris(db, run_id, jour=None):
@@ -19,5 +20,6 @@ def paris_deja_pris(db, run_id, jour=None):
     jour = jour or datetime.now(timezone.utc).date()
     requete = (select(Jambe.libelle_match, Jambe.categorie, Jambe.selection, Jambe.handicap)
                .join(Coupon, Coupon.id == Jambe.coupon_id)
-               .where(Coupon.jour == jour, Coupon.statut != "vide", Coupon.run_id != run_id))
+               .where(Coupon.jour == jour, Coupon.statut != "vide", Coupon.run_id != run_id,
+                      condition_coupon_envoye()))   # 25/12/2026 : un essai jamais envoyé ne retire plus ses paris du vrai run
     return frozenset(plafonds_coupon.cle_pari_jour(*ligne) for ligne in db.execute(requete))

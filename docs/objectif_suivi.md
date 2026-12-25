@@ -13,7 +13,7 @@ Une mesure n'est jugée qu'à partir de 15 coupons par profil (100 jambes pour l
 ## Leviers mis en place le 17/12/2026
 - Bandes de cote plus basses (2-4 / 4,5-7 / 7,5-12) et 2 à 6 jambes par coupon.
 - Paris où le modèle dépasse le marché de 20 points ou plus écartés du catalogue (réel 59,8 % pour 71,7 % annoncés).
-- Calibration par catégorie : la probabilité est baissée du biais mesuré de sa catégorie (Tirs −15, Corners équipe 1 −11, Handicap −8, …), jamais relevée (`CALIBRATION_CATEGORIES=0` pour désactiver).
+- Calibration par catégorie : la probabilité est baissée du biais mesuré de sa catégorie (Tirs −15, Corners équipe 1 −11, Handicap −8, …), jamais relevée . **Désactivée le 25/12/2026** : biais mesurés sur les seules jambes choisies, démentis sur tous les paris candidats (69 matchs : écart +1,3 point sans calibration, +8,3 avec).
 - Mémoire de 60 jours (fiabilité par catégorie, cote, edge, taille de coupon) relue à chaque run.
 
 ## Règle de décision

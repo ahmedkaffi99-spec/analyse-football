@@ -22,3 +22,17 @@ def test_desactivable(monkeypatch):
 def test_jamais_negative(monkeypatch):
     monkeypatch.setenv("CALIBRATION_CATEGORIES", "1")
     assert ae.calibrer_proba_categorie(0.05, "Total Tirs") == 0.0
+
+
+def test_desactivee_par_defaut(monkeypatch):
+    """25/12/2026 : biais mesurés sur les seules jambes choisies, démentis par la mesure sur tous les candidats."""
+    monkeypatch.delenv("CALIBRATION_CATEGORIES", raising=False)
+    assert ae.calibrer_proba_categorie(0.80, "Handicap") == 0.80
+    assert ae.calibrer_proba_categorie(0.80, "Total Équipe 1") == ae.calibrer_proba_categorie(0.80, "Total Équipe 2")
+
+
+def test_le_prompt_ne_favorise_aucune_famille():
+    import agent_pilote
+    source = open(agent_pilote.__file__, encoding="utf-8").read()
+    assert "aucune famille de marchés n'est favorisée ni pénalisée d'avance" in source
+    assert "les plus fiables sont les totaux de buts" not in source

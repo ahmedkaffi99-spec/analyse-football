@@ -17,6 +17,12 @@ def test_paris_deja_pris_par_un_autre_run(client, monkeypatch):
     _importer(client)
     with SessionLocal() as db:
         jour = db.query(Coupon).first().jour
+        from app.models import Run
+        db.get(Run, 1).envoye_telegram = False
+        db.commit()
+        assert paris_deja_pris(db, run_id=2, jour=jour) == frozenset()                # un essai jamais envoyé ne prive pas le vrai run de ses paris
+        db.get(Run, 1).envoye_telegram = True
+        db.commit()
         pris = paris_deja_pris(db, run_id=2, jour=jour)
         assert ("Lens vs Auxerre", "Total", "over", 2.5) in pris and ("Lens vs Auxerre", "BTTS", "yes", 0.0) in pris
         assert paris_deja_pris(db, run_id=1, jour=jour) == frozenset()                # jamais ses propres paris

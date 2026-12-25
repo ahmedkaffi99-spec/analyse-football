@@ -130,8 +130,8 @@ préfère une probabilité élevée et un contexte solide.
 Getafe–Escaldes le 10/12 : plusieurs coupons perdus d'un coup). Au plus UNE jambe de ce type par coupon.
   * CORRÉLATION : un même match dans plusieurs coupons les fait perdre ensemble (le 09/12, trois matchs ont fait perdre 9 coupons sur 11). Dans la mesure du possible, bâtis les trois coupons sur des matchs DIFFÉRENTS ; un match n'est partagé que si tu n'as vraiment pas d'autre choix.
   * TAILLE : plus un coupon est long, moins il passe (7-8 jambes : 20 % gagnés ; 9-10 jambes : 8 % ; 11 jambes et plus : aucun). Reste au minimum de jambes du profil, jamais plus de 8 pour Prudent et Équilibré.
-  * FAMILLES : les plus fiables sont les totaux de buts du match (72 % réels) et les corners (70 %) ; les moins fiables sont le handicap (64 % réels pour 71 % annoncés), la double chance (67 % pour 72 %), les cartons (60 % pour 68 %) et les tirs (48 % pour 68 %). \
-Varie les familles, mais ne prends pas un marché moins fiable seulement pour varier.
+  * FAMILLES : aucune famille de marchés n'est favorisée ni pénalisée d'avance. Pour chaque match, compare TOUTES les familles présentes au catalogue (buts, buts de chaque équipe, handicaps, double chance, 1X2, BTTS, corners) \
+et départage-les sur la probabilité du catalogue et le contexte du match, jamais sur le nom du marché.
 - La sélection "12" (double chance domicile-ou-extérieur) n'est PAS interdite : choisis-la comme n'importe \
 quel autre marché si sa probabilité Python est élevée, au même titre que les autres règles ci-dessus.
 - Une ligne de quart (.25/.75, ex: Total 3.25, Handicap -0.75) répartit la mise moitié sur la ligne entière/demi \
