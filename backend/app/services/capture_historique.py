@@ -94,6 +94,7 @@ def capturer_predictions(db, run, pool, comparaison=None):
                 "proba_moteur_pct": comp.get("proba_moteur_pct") if comp else None,
                 "edge_moteur_pct": comp.get("edge_moteur_pct") if comp else None,
                 "modele_moteur": comp.get("modele_moteur") if comp else None,
+                "proba_pinnacle_pct": pick.get("proba_pinnacle_pct"), "ev_pinnacle_pct": pick.get("ev_pinnacle_pct"),
             })
     if not lignes:
         return 0
@@ -101,7 +102,7 @@ def capturer_predictions(db, run, pool, comparaison=None):
     # Un run réel peut évaluer plusieurs milliers de candidats (centaines de marchés x dizaines
     # de matchs) : un seul INSERT multi-lignes dépasserait la limite Postgres de 65535
     # paramètres par requête (constaté en production le 10/10/2026, run 124 : échec silencieux,
-    # capture entièrement perdue). Chaque ligne a 19 colonnes -> au plus ~3449 lignes/requête ;
+    # capture entièrement perdue). Chaque ligne a 21 colonnes -> au plus ~3120 lignes/requête ;
     # TAILLE_LOT=1000 laisse une marge confortable.
     TAILLE_LOT = 1000
     moteur_insert = pg_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert

@@ -323,3 +323,13 @@ def test_capture_run_agent_enregistre_tous_les_candidats_et_n_echoue_jamais():
         assert capturer_run_agent(db, run, None, _Ae) == 0            # pas de collecte : rien
         assert capturer_run_agent(db, run, {"x": 1}, _AeCasse) == 0   # échec interne : jamais d'exception
         assert db.query(HistCote).count() == 2
+
+
+def test_capture_enregistre_la_reference_pinnacle():
+    with SessionLocal() as db:
+        run = _run(db)
+        avec = dict(_pick("Total", "Over", 2.1), proba_pinnacle_pct=50.0, ev_pinnacle_pct=5.0)
+        capturer_predictions(db, run, {"H vs A": [_candidat("H vs A", avec), _candidat("H vs A", _pick("Total", "Under", 1.8))]}, comparaison=[])
+        lignes = {l.selection: l for l in db.scalars(select(HistCote))}
+        assert (lignes["Over"].proba_pinnacle_pct, lignes["Over"].ev_pinnacle_pct) == (50.0, 5.0)
+        assert lignes["Under"].ev_pinnacle_pct is None

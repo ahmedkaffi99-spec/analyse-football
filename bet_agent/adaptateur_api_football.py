@@ -202,6 +202,7 @@ class ResultatAdaptateur:
     marches_indisponibles: list = field(default_factory=list)  # catégories canoniques absentes de cette réponse
     marches_perimes: list = field(default_factory=list)        # marchés trouvés mais trop anciens
     marches_ambigus: list = field(default_factory=list)        # (categorie, ligne, selection) à cotes incohérentes, rejetés
+    marches_pinnacle: list = field(default_factory=list)       # mêmes marchés chez Pinnacle (référence de prix, jamais pariés) ; vide si absent
     fournisseur: str = "api_football"
     fixture_id: int | None = None
     bookmaker: str = "1xBet"
@@ -403,7 +404,7 @@ def capturer_cotes_tous_bookmakers(fixture_id_api_football):
 
 
 def capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=90):
-    """1 appel réel GET /odds?fixture=&bookmaker=11 + construit un ResultatAdaptateur. Jamais
+    """1 appel réel GET /odds?fixture= + construit un ResultatAdaptateur. Jamais
     de retry automatique ici : en cas de 429, l'appelant décide s'il réessaie plus tard, ce
     fichier ne le fait jamais lui-même."""
     import requests  # import local : aucun appel réseau tant que cette fonction n'est pas appelée
@@ -412,7 +413,7 @@ def capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=90):
     try:
         r = requests.get(f"{API_FOOTBALL_BASE}/odds",
                          headers={"x-apisports-key": API_FOOTBALL_KEY or ""},
-                         params={"fixture": fixture_id_api_football, "bookmaker": API_FOOTBALL_BOOKMAKER_1XBET},
+                         params={"fixture": fixture_id_api_football},   # sans filtre (25/12/2026) : 1xBet ET Pinnacle dans la même réponse, aucun appel de plus
                          timeout=20)
     except Exception as e:
         return construire_resultat(None, fixture_id_api_football, None, str(e), recu_le, ttl_secondes=ttl_secondes)
@@ -426,5 +427,10 @@ def capturer_api_football_adapte(fixture_id_api_football, ttl_secondes=90):
         return construire_resultat(None, fixture_id_api_football, r.status_code, "réponse non-JSON",
                                    recu_le, ttl_secondes=ttl_secondes)
 
-    return construire_resultat(data, fixture_id_api_football, r.status_code, None, recu_le,
-                               ttl_secondes=ttl_secondes)
+    resultat = construire_resultat(data, fixture_id_api_football, r.status_code, None, recu_le,
+                                   ttl_secondes=ttl_secondes)
+    try:   # référence Pinnacle : information seulement, ne gêne jamais les cotes 1xBet
+        resultat.marches_pinnacle = cotes_par_bookmaker(data, {4: "Pinnacle"}).get("Pinnacle", [])
+    except Exception:
+        resultat.marches_pinnacle = []
+    return resultat

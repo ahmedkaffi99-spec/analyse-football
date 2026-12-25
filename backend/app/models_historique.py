@@ -131,6 +131,9 @@ class HistCote(Base):
     proba_moteur_pct: Mapped[float | None] = mapped_column(Float)
     edge_moteur_pct: Mapped[float | None] = mapped_column(Float)
     modele_moteur: Mapped[str | None] = mapped_column(String(40))
+    # Référence Pinnacle au moment du run (25/12/2026) : probabilité sans marge, et valeur de la cote 1xBet face à ce prix juste (cote × proba − 1, en %).
+    proba_pinnacle_pct: Mapped[float | None] = mapped_column(Float)
+    ev_pinnacle_pct: Mapped[float | None] = mapped_column(Float)
 
     horodatage: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 
